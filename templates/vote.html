@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block title %}Cast Your Ballot - {{ election.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container text-center">
+        <span class="page-tag"><i class="fa-solid fa-envelope-open-text"></i> Official Ballot</span>
+        <h1 class="page-title">{{ election.title }}</h1>
+        <p class="page-subtitle">{{ election.category }} &bull; Closes: {{ election.end_date }}</p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Single-Vote Guarantee Rule Banner -->
+    <div class="ballot-notice-banner">
+        <div class="notice-icon"><i class="fa-solid fa-shield-halved text-primary"></i></div>
+        <div class="notice-text">
+            <strong>Democratic Single-Ballot Rule:</strong>
+            <p class="mb-0">Each registered citizen is permitted to vote <strong>strictly ONCE per election</strong>. Review each candidate's platform below and click the <strong>Vote</strong> button next to your chosen candidate. A confirmation screen will appear before your ballot is sealed.</p>
+        </div>
+    </div>
+
+    <!-- Voting Form -->
+    <form method="POST" action="{{ url_for('vote', election_id=election.id) }}" id="votingForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <!-- Candidate Option Quick Select Bar -->
+        {% if candidates %}
+            <div class="candidate-option-selector-bar p-3 mt-4 mb-3 rounded border">
+                <div class="d-flex align-center justify-between flex-wrap gap-2">
+                    <div>
+                        <label for="candidateOptionDropdown" class="form-label mb-0 font-bold" style="font-size: 15px;">
+                            <i class="fa-solid fa-list-check text-primary"></i> Select Candidate Option:
+                        </label>
+                        <small class="text-muted d-block">Choose a candidate option from the dropdown or click their candidate card below.</small>
+                    </div>
+                    <div class="flex-grow-1" style="max-width: 520px;">
+                        <select id="candidateOptionDropdown" class="form-select" onchange="onCandidateOptionDropdownChange(this.value)">
+                            <option value="">-- Choose Candidate Option ({{ candidates | length }} Available) --</option>
+                            {% for c in candidates %}
+                                <option value="{{ c.id }}">Candidate Option {{ loop.index }}: {{ c.name }} (ID: {{ c.candidate_id or ('CND-2026-' ~ c.id) }} &bull; {{ c.party }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="candidates-selection-grid mt-3">
+            {% for c in candidates %}
+                <div class="candidate-choice-card" 
+                     id="card_candidate_{{ c.id }}"
+                     data-id="{{ c.id }}" 
+                     data-name="{{ c.name }}" 
+                     data-code="{{ c.candidate_id or ('CND-2026-' ~ c.id) }}"
+                     data-party="{{ c.party }}" 
+                     data-avatar="{{ c.avatar_url or '' }}"
+                     data-color="{{ c.color_accent or '#2563eb' }}">
+                    
+                    <input type="radio" name="candidate_id" id="candidate_{{ c.id }}" value="{{ c.id }}" class="candidate-radio" required>
+                    
+                    <div class="card-selection-indicator">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+
+                    <!-- Candidate Option Header Badge -->
+                    <div class="candidate-option-header-badge d-flex justify-between align-center">
+                        <span class="candidate-option-tag">
+                            <i class="fa-solid fa-circle-dot"></i> Candidate Option {{ loop.index }}: <strong>{{ c.name }}</strong>
+                        </span>
+                        <code class="candidate-id-badge">{{ c.candidate_id or ('CND-2026-' ~ c.id) }}</code>
+                    </div>
+
+                    <!-- Candidate Header: Photo, Name, ID, Party -->
+                    <div class="candidate-card-header">
+                        <div class="candidate-avatar-wrap">
+                            {% if c.avatar_url %}
+                                <img src="{{ c.avatar_url }}" alt="{{ c.name }}" class="candidate-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                <span class="candidate-avatar-fallback" style="background-color: {{ c.color_accent or '#2563eb' }}; display: none;">{{ c.name[0] }}</span>
+                            {% else %}
+                                <span class="candidate-avatar-fallback" style="background-color: {{ c.color_accent or '#2563eb' }};">{{ c.name[0] }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="candidate-title-wrap">
+                            <h3 class="candidate-name">{{ c.name }}</h3>
+                            <div class="d-flex align-center gap-2 flex-wrap mb-1">
+                                <span class="candidate-code-pill">
+                                    <code>{{ c.candidate_id or ('CND-2026-' ~ c.id) }}</code>
+                                </span>
+                                <span class="party-pill" style="border-left: 3px solid {{ c.color_accent or '#2563eb' }};">
+                                    {{ c.party }}
+                                </span>
+                            </div>
+                            <span class="candidate-position small-text text-muted">{{ c.position }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Candidate Manifesto -->
+                    <div class="candidate-card-body">
+                        <h5 class="manifesto-heading"><i class="fa-solid fa-bullhorn"></i> Campaign Platform</h5>
+                        <p class="manifesto-text">{{ c.manifesto if c.manifesto else 'Platform commitments registered with electoral board.' }}</p>
+                    </div>
+
+                    <!-- Candidate Card Footer with Direct Vote Button -->
+                    <div class="candidate-card-footer mt-auto pt-3 border-top">
+                        <button type="button" class="btn btn-primary btn-block btn-vote-cand" onclick="selectAndConfirmCandidate('{{ c.id }}')">
+                            <i class="fa-solid fa-check-to-slot"></i> Vote for {{ c.name }}
+                        </button>
+                    </div>
+                </div>
+            {% else %}
+                <div class="empty-state-box col-full">
+                    <i class="fa-solid fa-user-slash fa-3x"></i>
+                    <h3>No Candidates Nominated Yet</h3>
+                    <p>The administrator has not yet listed candidates for this election.</p>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if candidates %}
+            <div class="ballot-action-bar text-center mt-5">
+                <a href="{{ url_for('voter_dashboard') }}" class="btn btn-outline mr-2">
+                    <i class="fa-solid fa-arrow-left"></i> Return to Voter Dashboard
+                </a>
+            </div>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Interactive Vote Confirmation Modal -->
+<div class="modal-overlay" id="confirmVoteModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-shield-halved text-primary"></i> Confirm Your Vote</h3>
+            <button type="button" class="modal-close-btn" onclick="closeConfirmationModal()">&times;</button>
+        </div>
+
+        <div class="modal-body text-center">
+            <p class="text-muted mb-2">You are about to cast your official, permanent vote for:</p>
+            
+            <!-- Modal Candidate Preview with Photo & Name -->
+            <div class="modal-candidate-preview" id="modalCandidatePreview">
+                <div id="modalCandPhotoWrap" class="mb-2">
+                    <img id="modalCandPhoto" src="" alt="Candidate Photo" style="width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); display: none;">
+                    <div class="modal-cand-avatar" id="modalCandAvatar">?</div>
+                </div>
+                <h3 class="modal-cand-name mb-1" id="modalCandName">Candidate Name</h3>
+                <div class="d-flex justify-center align-center gap-2 mb-1">
+                    <code id="modalCandCode">CND-2026-XXX</code> &bull;
+                    <span class="modal-cand-party font-bold" id="modalCandParty">Party Affiliation</span>
+                </div>
+            </div>
+
+            <!-- Single Vote Warning Alert -->
+            <div class="modal-warning-alert text-left">
+                <i class="fa-solid fa-triangle-exclamation text-danger" style="font-size: 22px;"></i>
+                <div>
+                    <strong>One-Vote Rule Notice:</strong><br>
+                    You are permitted to vote <strong>only once</strong> in this election. Once submitted, your choice is final and cannot be modified or re-cast.
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeConfirmationModal()">
+                <i class="fa-solid fa-xmark"></i> Change Selection
+            </button>
+            <button type="button" class="btn btn-primary" onclick="submitFinalBallot()">
+                <i class="fa-solid fa-fingerprint"></i> Yes, Confirm & Cast My Vote
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function onCandidateOptionDropdownChange(candidateId) {
+        if (candidateId) {
+            selectAndConfirmCandidate(candidateId);
+        }
+    }
+
+    function selectAndConfirmCandidate(candidateId) {
+        // Select radio button
+        const radio = document.getElementById(`candidate_${candidateId}`);
+        if (radio) radio.checked = true;
+
+        // Synchronize Candidate Option Dropdown
+        const dropdown = document.getElementById('candidateOptionDropdown');
+        if (dropdown) dropdown.value = candidateId;
+
+        // Highlight card
+        document.querySelectorAll('.candidate-choice-card').forEach(c => c.classList.remove('selected'));
+        const card = document.getElementById(`card_candidate_${candidateId}`);
+        if (card) card.classList.add('selected');
+
+        // Populate Modal Details
+        const name = card.getAttribute('data-name');
+        const code = card.getAttribute('data-code');
+        const party = card.getAttribute('data-party');
+        const color = card.getAttribute('data-color') || '#2563eb';
+        const avatarUrl = card.getAttribute('data-avatar');
+
+        document.getElementById('modalCandName').textContent = name;
+        document.getElementById('modalCandCode').textContent = code;
+        document.getElementById('modalCandParty').textContent = party;
+
+        const photoImg = document.getElementById('modalCandPhoto');
+        const avatarEl = document.getElementById('modalCandAvatar');
+
+        if (avatarUrl && avatarUrl.trim().length > 5) {
+            photoImg.src = avatarUrl;
+            photoImg.style.display = 'inline-block';
+            avatarEl.style.display = 'none';
+        } else {
+            photoImg.style.display = 'none';
+            avatarEl.style.display = 'flex';
+            avatarEl.textContent = name.charAt(0).toUpperCase();
+            avatarEl.style.backgroundColor = color;
+        }
+
+        // Show Modal
+        document.getElementById('confirmVoteModal').classList.add('show');
+    }
+
+    function closeConfirmationModal() {
+        document.getElementById('confirmVoteModal').classList.remove('show');
+    }
+
+    function submitFinalBallot() {
+        document.getElementById('confirmVoteModal').classList.remove('show');
+        document.getElementById('votingForm').submit();
+    }
+</script>
+{% endblock %}

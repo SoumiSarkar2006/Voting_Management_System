@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Page Not Found (404) - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="empty-state-box my-5">
+        <i class="fa-solid fa-triangle-exclamation fa-4x text-warning mb-3"></i>
+        <h1 class="page-title">404 - Page Not Found</h1>
+        <p class="text-muted max-w-md mx-auto mb-4">
+            The page or election you requested does not exist or may have been relocated.
+        </p>
+        <div class="d-flex justify-center gap-3">
+            <a href="{{ url_for('index') }}" class="btn btn-primary">
+                <i class="fa-solid fa-house"></i> Return to Homepage
+            </a>
+            <a href="{{ url_for('results') }}" class="btn btn-outline">
+                <i class="fa-solid fa-chart-pie"></i> View Election Results
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

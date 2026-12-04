@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if candidate %}Edit Candidate{% else %}Register Candidate{% endif %} - Admin Portal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container text-center">
+        <span class="page-tag"><i class="fa-solid fa-user-plus"></i> Candidate Registration</span>
+        <h1 class="page-title">{% if candidate %}Edit Candidate ({{ candidate.candidate_id or candidate.id }}){% else %}Register New Candidate{% endif %}</h1>
+        <p class="page-subtitle">Configure candidate identity, Candidate ID, political party, photo, and campaign platform.</p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="form-container-card">
+        <form method="POST" enctype="multipart/form-data" class="auth-form" id="candidateForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <!-- 1. Contested Election Selection -->
+            <div class="form-group">
+                <label for="election_id" class="form-label"><i class="fa-solid fa-boxes-stacked"></i> Contested Election *</label>
+                <select name="election_id" id="election_id" class="form-select" required>
+                    <option value="">-- Choose Election --</option>
+                    {% for el in elections %}
+                        <option value="{{ el.id }}" {% if (candidate and candidate.election_id == el.id) or (preselected_election == el.id) %}selected{% endif %}>
+                            {{ el.title }} ({{ el.status | upper }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 2. Candidate Name & Candidate ID -->
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="name" class="form-label"><i class="fa-solid fa-user"></i> Candidate Name *</label>
+                    <input type="text" id="name" name="name" class="form-control" value="{{ candidate.name if candidate else '' }}" placeholder="e.g. Maya Lin" required autofocus>
+                    <small class="text-muted">Enter the candidate's exact name. Changes will only be saved after clicking the Update Candidate button.</small>
+                </div>
+
+                <div class="form-group">
+                    <div class="d-flex justify-between align-center">
+                        <label for="candidate_id" class="form-label"><i class="fa-solid fa-id-badge"></i> Candidate ID *</label>
+                        <button type="button" class="btn-link-action" onclick="generateCandidateId()">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Generate
+                        </button>
+                    </div>
+                    <input type="text" id="candidate_id" name="candidate_id" class="form-control" value="{{ candidate.candidate_id if candidate and candidate.candidate_id else '' }}" placeholder="e.g. CND-2026-108" required>
+                    <small class="text-muted">Unique candidate identification code.</small>
+                </div>
+            </div>
+
+            <!-- 3. Party Name & Position -->
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="party" class="form-label"><i class="fa-solid fa-flag"></i> Party Name *</label>
+                    <input type="text" id="party" name="party" class="form-control" value="{{ candidate.party if candidate else '' }}" placeholder="e.g. United Student Coalition" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="position" class="form-label"><i class="fa-solid fa-briefcase"></i> Position Contested</label>
+                    <input type="text" id="position" name="position" class="form-control" value="{{ candidate.position if candidate else 'President' }}" placeholder="e.g. Council President">
+                </div>
+            </div>
+
+            <!-- 4. Candidate Photo (Upload or URL + Live Preview) -->
+            <div class="candidate-photo-section p-3 border rounded bg-card-subtle mb-4">
+                <label class="form-label font-bold mb-2">
+                    <i class="fa-solid fa-camera"></i> Candidate Photo
+                </label>
+                
+                <div class="d-flex align-center gap-3 flex-wrap">
+                    <!-- Photo Preview Box -->
+                    <div class="candidate-photo-preview-box">
+                        <img id="photoPreviewImg" 
+                             src="{{ candidate.avatar_url if candidate and candidate.avatar_url else '' }}" 
+                             alt="Preview" 
+                             style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); display: {% if candidate and candidate.avatar_url %}block{% else %}none{% endif %};">
+                        <div id="photoFallback" style="width: 80px; height: 80px; border-radius: 50%; background: #2563eb; color: #fff; display: {% if candidate and candidate.avatar_url %}none{% else %}flex{% endif %}; align-items: center; justify-content: center; font-size: 26px; font-weight: bold;">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                    </div>
+
+                    <div class="flex-grow-1">
+                        <!-- Option A: File Upload -->
+                        <div class="form-group mb-2">
+                            <label for="candidate_photo" class="small-text font-bold text-muted">Upload Photo File (JPG, PNG):</label>
+                            <input type="file" id="candidate_photo" name="candidate_photo" class="form-control" accept="image/*" onchange="previewUploadedPhoto(this)">
+                        </div>
+
+                        <!-- Option B: Direct Photo URL -->
+                        <div class="form-group mb-0">
+                            <label for="avatar_url" class="small-text font-bold text-muted">Or Paste Online Image URL:</label>
+                            <input type="url" id="avatar_url" name="avatar_url" class="form-control" value="{{ candidate.avatar_url if candidate else '' }}" placeholder="https://images.unsplash.com/photo-..." oninput="previewUrlPhoto(this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sample Portrait Preset Buttons for Fast Demo -->
+                <div class="preset-portraits-row mt-3">
+                    <span class="small-text text-muted mr-2">Quick Photo Presets:</span>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80')">Photo 1</button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80')">Photo 2</button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80')">Photo 3</button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80')">Photo 4</button>
+                </div>
+            </div>
+
+            <!-- 5. Party Accent Color -->
+            <div class="form-group">
+                <label for="color_accent" class="form-label"><i class="fa-solid fa-palette"></i> Campaign Accent Color</label>
+                <div class="d-flex align-center gap-2">
+                    <input type="color" id="color_accent" name="color_accent" class="form-control-color" value="{{ candidate.color_accent if candidate and candidate.color_accent else '#2563eb' }}">
+                    <span class="small-text text-muted">Used for party badge borders and live polling charts.</span>
+                </div>
+            </div>
+
+            <!-- 6. Manifesto -->
+            <div class="form-group">
+                <label for="manifesto" class="form-label"><i class="fa-solid fa-bullhorn"></i> Campaign Manifesto & Platform Promises</label>
+                <textarea id="manifesto" name="manifesto" class="form-control" rows="4" placeholder="Detail candidate's vision, campaign pledges, and platform goals...">{{ candidate.manifesto if candidate else '' }}</textarea>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex justify-between align-center mt-4">
+                <a href="{{ url_for('admin_candidates', election_id=candidate.election_id if candidate else '') }}" class="btn btn-outline btn-lg" title="Discard changes and keep original name unchanged">
+                    <i class="fa-solid fa-xmark"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary btn-lg" id="btnSubmitCandidate">
+                    <i class="fa-solid fa-floppy-disk"></i> {% if candidate %}Update Candidate{% else %}Register Candidate in SQLite{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function generateCandidateId() {
+        const rand = Math.floor(100 + Math.random() * 900);
+        document.getElementById('candidate_id').value = `CND-2026-${rand}`;
+    }
+
+    function previewUrlPhoto(url) {
+        const img = document.getElementById('photoPreviewImg');
+        const fallback = document.getElementById('photoFallback');
+        if (url && url.trim().length > 5) {
+            img.src = url;
+            img.style.display = 'block';
+            fallback.style.display = 'none';
+        } else {
+            img.style.display = 'none';
+            fallback.style.display = 'flex';
+        }
+    }
+
+    function previewUploadedPhoto(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById('photoPreviewImg');
+                const fallback = document.getElementById('photoFallback');
+                img.src = e.target.result;
+                img.style.display = 'block';
+                fallback.style.display = 'none';
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function selectPresetPhoto(url) {
+        document.getElementById('avatar_url').value = url;
+        previewUrlPhoto(url);
+    }
+</script>
+{% endblock %}

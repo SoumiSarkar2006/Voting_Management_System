@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Administrator Login - Secure Control Portal{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card admin-auth-card">
+        <div class="auth-header">
+            <div class="auth-icon-circle bg-purple-light">
+                <i class="fa-solid fa-shield-halved text-purple"></i>
+            </div>
+            <h2>Administrator Login</h2>
+            <p>Authorized access only. Enter your administrative credentials to manage elections, candidates, and voter rolls.</p>
+        </div>
+
+        <!-- Role Switcher Tabs -->
+        <div class="auth-role-tabs mb-4">
+            <a href="{{ url_for('login') }}" class="role-tab">
+                <i class="fa-solid fa-user"></i> Voter Login
+            </a>
+            <a href="{{ url_for('admin_login') }}" class="role-tab active">
+                <i class="fa-solid fa-shield-halved"></i> Administrator
+            </a>
+        </div>
+
+        <!-- Quick Admin Fill Box for Evaluation -->
+        <div class="demo-credentials-box admin-demo-box">
+            <div class="demo-header">
+                <i class="fa-solid fa-key"></i> Official Admin Credentials (Click to Fill):
+            </div>
+            <div class="demo-buttons">
+                <button type="button" class="btn-demo-pill" onclick="fillAdminCredentials('admin', 'admin123')">
+                    <i class="fa-solid fa-shield"></i> Default Admin (admin / admin123)
+                </button>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('admin_login', next=request.args.get('next')) }}" class="auth-form" id="adminLoginForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="admin_username" class="form-label">
+                    <i class="fa-solid fa-user-shield"></i> Admin Username or Email *
+                </label>
+                <div class="input-icon-wrapper">
+                    <input type="text" id="admin_username" name="username" class="form-control" placeholder="e.g. admin" required autofocus>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="d-flex justify-between align-center">
+                    <label for="admin_password" class="form-label">
+                        <i class="fa-solid fa-lock"></i> Admin Password *
+                    </label>
+                </div>
+                <div class="input-icon-wrapper password-wrapper">
+                    <input type="password" id="admin_password" name="password" class="form-control" placeholder="Enter administrative password" required>
+                    <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('admin_password', this)" title="Show/Hide Password">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="security-indicator-pill mb-3">
+                <i class="fa-solid fa-circle-check text-success"></i>
+                <span>Protected by Salted Hash Encryption & Audit Ledger Logging</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg">
+                <i class="fa-solid fa-right-to-bracket"></i> Secure Admin Sign In
+            </button>
+        </form>
+
+        <div class="auth-footer mt-4">
+            <p>Are you a registered citizen? <a href="{{ url_for('login') }}">Switch to Voter Sign In</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function fillAdminCredentials(u, p) {
+        document.getElementById('admin_username').value = u;
+        document.getElementById('admin_password').value = p;
+    }
+</script>
+{% endblock %}
+

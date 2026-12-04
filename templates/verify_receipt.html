@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Verify Ballot Receipt - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container text-center">
+        <span class="page-tag"><i class="fa-solid fa-fingerprint"></i> End-to-End Verifiability</span>
+        <h1 class="page-title">Ballot Receipt Verification</h1>
+        <p class="page-subtitle">Enter your official SHA-256 receipt token to verify your ballot was counted in the database ledger.</p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="auth-wrapper py-2">
+        <div class="auth-card register-card">
+            <div class="auth-header text-center">
+                <div class="auth-icon-circle bg-blue-light">
+                    <i class="fa-solid fa-receipt text-blue"></i>
+                </div>
+                <h2>Audited Ballot Lookup</h2>
+                <p>Verify that your ballot is securely sealed without exposing your confidential choice.</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('verify_receipt') }}" class="auth-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="receipt_token" class="form-label">
+                        <i class="fa-solid fa-key"></i> Digital Receipt Token (e.g. RCT-XXXXXXXXXXXXXXXX)
+                    </label>
+                    <div class="input-icon-wrapper">
+                        <input type="text" id="receipt_token" name="receipt_token" class="form-control" value="{{ token or '' }}" placeholder="Paste your receipt code here" required autofocus>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg mt-3">
+                    <i class="fa-solid fa-magnifying-glass"></i> Verify Ballot Authenticity
+                </button>
+            </form>
+
+            {% if result %}
+                <div class="verification-output mt-4">
+                    {% if result.verified %}
+                        <div class="alert alert-success">
+                            <div class="alert-icon"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="alert-body">
+                                <strong>VALID BALLOT FOUND!</strong>
+                                <p class="mb-0">{{ result.message }}</p>
+                            </div>
+                        </div>
+
+                        <div class="receipt-verify-details mt-3">
+                            <div class="detail-row">
+                                <span class="label">Receipt Hash:</span>
+                                <code>{{ result.receipt_hash }}</code>
+                            </div>
+                            <div class="detail-row">
+                                <span class="label">Election:</span>
+                                <strong>{{ result.election_title }}</strong>
+                            </div>
+                            <div class="detail-row">
+                                <span class="label">Category:</span>
+                                <span class="category-pill">{{ result.category }}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="label">Timestamp Cast:</span>
+                                <span>{{ result.cast_at }}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="label">Secrecy Status:</span>
+                                <span class="text-success"><i class="fa-solid fa-lock"></i> Protected by One-Way Cryptographic Salt</span>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-danger">
+                            <div class="alert-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+                            <div class="alert-body">
+                                <strong>VERIFICATION FAILED</strong>
+                                <p class="mb-0">{{ result.message }}</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <div class="terms-notice mt-4">
+                <i class="fa-solid fa-shield-halved text-primary"></i> <strong>Zero-Knowledge Secrecy:</strong> The verification portal checks inclusion in the vote ledger without disclosing candidate identity, preserving democratic privacy.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

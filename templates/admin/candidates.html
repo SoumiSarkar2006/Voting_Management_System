@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Candidates - Admin Portal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container d-flex justify-between align-center flex-wrap gap-3">
+        <div>
+            <span class="page-tag"><i class="fa-solid fa-user-group"></i> Candidate Governance</span>
+            <h1 class="page-title">Candidate Registration & Management</h1>
+            <p class="page-subtitle">Register new candidates, configure Candidate IDs, assign political parties, and update campaign photos.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin_candidates_new', election_id=selected_election_id) }}" class="btn btn-primary">
+                <i class="fa-solid fa-user-plus"></i> Register New Candidate
+            </a>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline">
+                <i class="fa-solid fa-gauge-high"></i> Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Filter by Election Bar -->
+    <div class="election-select-box mb-4">
+        <form method="GET" action="{{ url_for('admin_candidates') }}" class="d-flex align-center flex-wrap gap-3">
+            <label for="filterElection" class="form-label mb-0"><strong><i class="fa-solid fa-filter"></i> Filter by Election:</strong></label>
+            <select name="election_id" id="filterElection" class="form-select flex-grow-1" onchange="this.form.submit()">
+                <option value="">-- All Elections ({{ candidates | length }} Total Candidates) --</option>
+                {% for el in elections %}
+                    <option value="{{ el.id }}" {% if selected_election_id == el.id %}selected{% endif %}>
+                        {{ el.title }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if selected_election_id %}
+                <a href="{{ url_for('admin_candidates') }}" class="btn btn-outline btn-sm">Clear Filter</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Candidate Roster Table -->
+    <div class="dashboard-card">
+        <div class="card-header-row d-flex justify-between align-center flex-wrap gap-2 mb-3">
+            <div>
+                <h3><i class="fa-solid fa-users text-primary"></i> Registered Candidates Directory</h3>
+                <p class="text-muted mb-0 small-text">Review Candidate IDs, photos, party affiliations, and live vote counts.</p>
+            </div>
+            <span class="badge-count">{{ candidates | length }} Candidates</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 120px;">Candidate ID</th>
+                        <th>Photo</th>
+                        <th>Candidate Name</th>
+                        <th>Party Name</th>
+                        <th>Election</th>
+                        <th>Position</th>
+                        <th>Votes</th>
+                        <th style="width: 120px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in candidates %}
+                        <tr>
+                            <!-- 1. Candidate ID -->
+                            <td>
+                                <code>{{ c.candidate_id or ('CND-2026-' ~ c.id) }}</code>
+                            </td>
+
+                            <!-- 2. Candidate Photo -->
+                            <td>
+                                <div class="candidate-photo-cell">
+                                    {% if c.avatar_url %}
+                                        <img src="{{ c.avatar_url }}" alt="{{ c.name }}" class="table-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span class="table-avatar-fallback" style="background-color: {{ c.color_accent or '#2563eb' }}; display: none;">{{ c.name[0] }}</span>
+                                    {% else %}
+                                        <span class="table-avatar-fallback" style="background-color: {{ c.color_accent or '#2563eb' }};">{{ c.name[0] }}</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+
+                            <!-- 3. Candidate Name -->
+                            <td>
+                                <strong class="cand-table-name">{{ c.name }}</strong>
+                                {% if c.manifesto %}
+                                    <small class="text-muted d-block" style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                        {{ c.manifesto }}
+                                    </small>
+                                {% endif %}
+                            </td>
+
+                            <!-- 4. Party Name -->
+                            <td>
+                                <span class="party-badge" style="border-left: 3px solid {{ c.color_accent or '#2563eb' }};">
+                                    {{ c.party }}
+                                </span>
+                            </td>
+
+                            <!-- 5. Election -->
+                            <td>
+                                <strong class="small-text">{{ c.election_title }}</strong>
+                            </td>
+
+                            <!-- 6. Position -->
+                            <td>{{ c.position }}</td>
+
+                            <!-- 7. Votes -->
+                            <td>
+                                <strong class="vote-number text-primary">{{ c.vote_count }}</strong>
+                            </td>
+
+                            <!-- 8. Actions: Edit and Delete -->
+                            <td>
+                                <div class="action-btn-group d-flex align-center gap-2">
+                                    <!-- Edit Candidate Button -->
+                                    <a href="{{ url_for('admin_candidates_edit', candidate_id=c.id) }}" class="btn btn-sm btn-outline" title="Edit Candidate Name & Details">
+                                        <i class="fa-solid fa-pen-to-square"></i> Edit
+                                    </a>
+
+                                    <!-- Delete Candidate -->
+                                    <form method="POST" action="{{ url_for('admin_candidates_delete', candidate_id=c.id) }}" class="d-inline" onsubmit="return confirm('Are you sure you want to permanently delete candidate {{ c.name }} ({{ c.candidate_id or c.id }}) and all their associated ballots?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline text-danger" title="Delete Candidate">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                No candidates found matching your filter criteria.
+                                <div class="mt-2">
+                                    <a href="{{ url_for('admin_candidates_new') }}" class="btn btn-sm btn-primary">
+                                        + Register First Candidate
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

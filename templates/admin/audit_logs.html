@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}System Audit Logs - Admin Portal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container d-flex justify-between align-center flex-wrap gap-3">
+        <div>
+            <span class="page-tag"><i class="fa-solid fa-fingerprint"></i> System Accountability</span>
+            <h1 class="page-title">Cryptographic Audit Logs</h1>
+            <p class="page-subtitle">Immutable chronological ledger of ballot actions, logins, and administrator changes.</p>
+        </div>
+        <span class="badge-count">{{ logs | length }} Logged Events</span>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="dashboard-card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Timestamp</th>
+                        <th>Action Category</th>
+                        <th>Initiator</th>
+                        <th>IP Address</th>
+                        <th>Event Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                        <tr>
+                            <td><code>#{{ log.id }}</code></td>
+                            <td><small class="text-muted">{{ log.timestamp }}</small></td>
+                            <td>
+                                {% if 'BALLOT' in log.action %}
+                                    <span class="audit-badge audit-ballot"><i class="fa-solid fa-check-to-slot"></i> {{ log.action }}</span>
+                                {% elif 'LOGIN' in log.action or 'LOGOUT' in log.action %}
+                                    <span class="audit-badge audit-auth"><i class="fa-solid fa-key"></i> {{ log.action }}</span>
+                                {% elif 'CREATE' in log.action or 'ADD' in log.action %}
+                                    <span class="audit-badge audit-create"><i class="fa-solid fa-plus"></i> {{ log.action }}</span>
+                                {% else %}
+                                    <span class="audit-badge audit-other"><i class="fa-solid fa-gear"></i> {{ log.action }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if log.username %}
+                                    <strong>{{ log.username }}</strong>
+                                    {% if log.voter_id %}<br><small class="text-muted">{{ log.voter_id }}</small>{% endif %}
+                                {% else %}
+                                    <span class="text-muted">System / Guest</span>
+                                {% endif %}
+                            </td>
+                            <td><code>{{ log.ip_address }}</code></td>
+                            <td><span class="log-details-text">{{ log.details }}</span></td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                No audit events logged yet.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,354 @@
+{% extends 'base.html' %}
+
+{% block title %}Election Results & Live Tally - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container text-center">
+        <span class="page-tag"><i class="fa-solid fa-chart-column"></i> Public Transparency</span>
+        <h1 class="page-title">Election Results & Live Tally</h1>
+        <p class="page-subtitle">
+            Audited, real-time voting tallies and percentage distributions for active and concluded elections.
+        </p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Election Selector Bar -->
+    <div class="election-select-box">
+        <form method="GET" action="{{ url_for('results') }}" class="d-flex align-center flex-wrap gap-3">
+            <label for="electionSelect" class="form-label mb-0"><strong><i class="fa-solid fa-filter"></i> Select Election:</strong></label>
+            <select name="election_id" id="electionSelect" class="form-select flex-grow-1" onchange="this.form.submit()">
+                {% for el in elections %}
+                    <option value="{{ el.id }}" {% if current_election and current_election.id == el.id %}selected{% endif %}>
+                        {{ el.title }} ({{ el.status | upper }}) - {{ el.total_votes }} votes
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-rotate-right"></i> Refresh Data
+            </button>
+            {% if current_election %}
+                <a href="{{ url_for('export_results_csv', election_id=current_election.id) }}" class="btn btn-outline btn-sm">
+                    <i class="fa-solid fa-file-csv"></i> Export Certified CSV
+                </a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if current_election %}
+        <!-- Current Election Header Card -->
+        <div class="election-overview-card mt-4">
+            <div class="d-flex justify-between align-center flex-wrap gap-2">
+                <div>
+                    <span class="category-pill">{{ current_election.category }}</span>
+                    {% if current_election.status == 'active' %}
+                        <span class="status-badge status-active"><span class="pulse-dot-sm"></span> LIVE VOTING ACTIVE</span>
+                    {% elif current_election.status == 'upcoming' %}
+                        <span class="status-badge status-upcoming"><i class="fa-solid fa-clock"></i> UPCOMING</span>
+                    {% else %}
+                        <span class="status-badge status-closed"><i class="fa-solid fa-lock"></i> CONCLUDED & AUDITED</span>
+                    {% endif %}
+                </div>
+                <div class="election-time-info">
+                    <i class="fa-regular fa-calendar"></i> Closes: <strong>{{ current_election.end_date }}</strong>
+                </div>
+            </div>
+
+            <h2 class="current-election-title mt-3">{{ current_election.title }}</h2>
+            <p class="current-election-desc">{{ current_election.description }}</p>
+
+            <!-- Metrics Row -->
+            <div class="metrics-grid mt-4">
+                <div class="metric-pill">
+                    <span class="metric-label">Total Ballots Cast</span>
+                    <span class="metric-val text-primary" id="totalVotesVal">{{ total_votes }}</span>
+                </div>
+                <div class="metric-pill">
+                    <span class="metric-label">Registered Voters</span>
+                    <span class="metric-val">{{ total_registered_voters }}</span>
+                </div>
+                <div class="metric-pill">
+                    <span class="metric-label">Voter Turnout</span>
+                    <span class="metric-val text-success" id="turnoutVal">{{ turnout_pct }}%</span>
+                </div>
+                <div class="metric-pill">
+                    <span class="metric-label">Participating Candidates</span>
+                    <span class="metric-val text-purple">{{ candidates | length }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Winner / Leading Candidate / Tie Announcement Banner -->
+        {% if leaders and total_votes > 0 %}
+            {% if is_tie %}
+                <!-- Electoral Tie Situation -->
+                <div class="winner-banner tie-banner mt-4">
+                    <div class="winner-trophy">
+                        <i class="fa-solid fa-scale-unbalanced text-amber"></i>
+                    </div>
+                    <div class="winner-details flex-grow-1">
+                        <span class="winner-label" style="color: #b45309;">
+                            <i class="fa-solid fa-triangle-exclamation"></i> ELECTORAL TIE DETECTED — DEADLOCK FOR 1ST PLACE
+                        </span>
+                        <h3 class="winner-name">{{ leaders | length }} Candidates Tied with {{ max_votes }} Votes Each</h3>
+                        <p class="winner-party mb-2 text-muted">
+                            Frontrunners share the highest vote count ({{ ((max_votes / total_votes) * 100) | round(1) }}% share each):
+                        </p>
+                        <div class="d-flex gap-2 flex-wrap">
+                            {% for l in leaders %}
+                                <div class="d-flex align-center gap-2 p-2 rounded bg-white border">
+                                    {% if l.avatar_url %}
+                                        <img src="{{ l.avatar_url }}" alt="{{ l.name }}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;">
+                                    {% else %}
+                                        <span style="width: 36px; height: 36px; border-radius: 50%; background: {{ l.color_accent or '#2563eb' }}; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px;">{{ l.name[0] }}</span>
+                                    {% endif %}
+                                    <div>
+                                        <strong>{{ l.name }}</strong> <code>({{ l.candidate_id or ('CND-2026-' ~ l.id) }})</code>
+                                        <small class="text-muted d-block">{{ l.party }}</small>
+                                        <span class="text-primary font-bold small-text">{{ l.vote_count }} Votes ({{ ((l.vote_count / total_votes) * 100) | round(1) }}%)</span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <small class="text-muted d-block mt-2">
+                            <i class="fa-solid fa-circle-info"></i> Pursuant to election guidelines, a tie triggers a runoff election or electoral committee resolution.
+                        </small>
+                    </div>
+                </div>
+            {% else %}
+                {% set leader = leaders[0] %}
+                <div class="winner-banner mt-4 {% if current_election.status == 'closed' %}is-winner{% else %}is-leading{% endif %}">
+                    <div class="winner-trophy">
+                        {% if current_election.status == 'closed' %}
+                            <i class="fa-solid fa-trophy"></i>
+                        {% else %}
+                            <i class="fa-solid fa-flag-checkered"></i>
+                        {% endif %}
+                    </div>
+                    <div class="winner-details">
+                        <span class="winner-label">
+                            <i class="fa-solid fa-trophy text-warning"></i>
+                            {% if current_election.status == 'closed' %}
+                                DECLARED WINNER (OFFICIAL RESULTS)
+                            {% else %}
+                                DECLARED WINNER (CURRENTLY LEADING IN LIVE TALLY)
+                            {% endif %}
+                        </span>
+                        <div class="d-flex align-center gap-2 flex-wrap mb-1">
+                            <h3 class="winner-name mb-0">{{ leader.name }}</h3>
+                            {% if leader.candidate_id %}
+                                <code class="candidate-code-pill font-bold" style="font-size: 14px;">{{ leader.candidate_id }}</code>
+                            {% endif %}
+                        </div>
+                        <p class="winner-party mb-0">
+                            <strong>{{ leader.party }}</strong> &bull; Total Votes: <strong class="text-primary">{{ leader.vote_count }} Votes</strong> &bull; Vote Share: <strong class="text-success">{{ ((leader.vote_count / total_votes) * 100) | round(1) }}%</strong>
+                        </p>
+                    </div>
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <!-- Interactive Charts Grid -->
+        <div class="charts-grid mt-4">
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <h4><i class="fa-solid fa-chart-simple text-primary"></i> Votes Comparison (Bar Chart)</h4>
+                    <span class="chart-tag">Direct Tallies</span>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="barVotesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <h4><i class="fa-solid fa-chart-pie text-success"></i> Share Percentage (Doughnut)</h4>
+                    <span class="chart-tag">Vote Distribution</span>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="doughnutVotesChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Candidate Breakdown Table -->
+        <div class="breakdown-table-card mt-4">
+            <div class="table-header d-flex justify-between align-center">
+                <h3><i class="fa-solid fa-list-ol"></i> Official Candidate Standings</h3>
+                <span class="badge-count">{{ candidates | length }} Candidates</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;">Rank</th>
+                            <th>Candidate Name & ID</th>
+                            <th>Party Affiliation</th>
+                            <th>Position</th>
+                            <th>Total Votes</th>
+                            <th>Vote Share (%)</th>
+                            <th style="width: 250px;">Percentage Distribution</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cand in candidates %}
+                            {% set pct = ((cand.vote_count / total_votes) * 100) | round(1) if total_votes > 0 else 0 %}
+                            <tr class="{% if cand.vote_count == max_votes and max_votes > 0 %}leader-row{% endif %}">
+                                <td class="text-center font-bold">
+                                    {% if cand.vote_count == max_votes and max_votes > 0 %}
+                                        {% if is_tie %}
+                                            <span class="rank-badge rank-tie" title="Tied 1st Place"><i class="fa-solid fa-scale-unbalanced text-amber"></i> T-1</span>
+                                        {% else %}
+                                            <span class="rank-badge rank-1"><i class="fa-solid fa-crown text-warning"></i> 1</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="rank-badge">{{ loop.index }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="candidate-table-profile">
+                                        {% if cand.avatar_url %}
+                                            <img src="{{ cand.avatar_url }}" alt="{{ cand.name }}" class="table-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                            <span class="table-avatar-fallback" style="background-color: {{ cand.color_accent or '#2563eb' }}; display: none;">{{ cand.name[0] }}</span>
+                                        {% else %}
+                                            <span class="table-avatar-fallback" style="background-color: {{ cand.color_accent or '#2563eb' }};">{{ cand.name[0] }}</span>
+                                        {% endif %}
+                                        <div>
+                                            <div class="cand-table-name">
+                                                <strong>{{ cand.name }}</strong>
+                                                <code class="candidate-code-pill ml-1">{{ cand.candidate_id or ('CND-2026-' ~ cand.id) }}</code>
+                                            </div>
+                                            {% if cand.manifesto %}
+                                                <small class="text-muted">{{ cand.manifesto[:50] }}...</small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="party-badge" style="border-left: 3px solid {{ cand.color_accent or '#2563eb' }};">
+                                        {{ cand.party }}
+                                    </span>
+                                </td>
+                                <td>{{ cand.position }}</td>
+                                <td><strong class="vote-number text-primary" style="font-size: 16px;">{{ cand.vote_count }} Votes</strong></td>
+                                <td><strong class="text-success" style="font-size: 15px;">{{ pct }}%</strong></td>
+                                <td>
+                                    <div class="progress-track" title="{{ cand.name }}: {{ cand.vote_count }} votes ({{ pct }}%)">
+                                        <div class="progress-fill" style="width: {{ pct }}%; background-color: {{ cand.color_accent or '#2563eb' }};"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-muted">
+                                    No candidates are registered for this election yet.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    {% else %}
+        <div class="empty-state-box">
+            <i class="fa-solid fa-chart-pie fa-3x"></i>
+            <h3>No Elections Available</h3>
+            <p>There are no election records available to show results for right now.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if current_election and candidates %}
+<script>
+    // Initialize Live Charts using server-rendered data
+    document.addEventListener("DOMContentLoaded", function() {
+        const candidateNames = {{ candidates | map(attribute='name') | list | tojson }};
+        const candidateVotes = {{ candidates | map(attribute='vote_count') | list | tojson }};
+        const candidateColors = {{ candidates | map(attribute='color_accent') | list | tojson }}.map(c => c || '#2563eb');
+
+        // Bar Chart
+        const ctxBar = document.getElementById('barVotesChart').getContext('2d');
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: candidateNames,
+                datasets: [{
+                    label: 'Total Votes',
+                    data: candidateVotes,
+                    backgroundColor: candidateColors,
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed.y;
+                                const total = candidateVotes.reduce((a, b) => a + b, 0);
+                                const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                                return ` Votes: ${val} (${pct}%)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 }
+                    }
+                }
+            }
+        });
+
+        // Doughnut Chart
+        const ctxDoughnut = document.getElementById('doughnutVotesChart').getContext('2d');
+        new Chart(ctxDoughnut, {
+            type: 'doughnut',
+            data: {
+                labels: candidateNames,
+                datasets: [{
+                    data: candidateVotes,
+                    backgroundColor: candidateColors,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 14,
+                            font: { family: 'Inter', size: 12 }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.parsed;
+                                const total = candidateVotes.reduce((a, b) => a + b, 0);
+                                const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                                return ` ${context.label}: ${val} Votes (${pct}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '65%'
+            }
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}
+

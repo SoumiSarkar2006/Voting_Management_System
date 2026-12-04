@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Voting Management System{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js CDN for interactive election results -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- Top Alert Notification Bar -->
+    <div class="top-announcement">
+        <div class="container d-flex justify-between align-center">
+            <span><i class="fa-solid fa-shield-halved"></i> 100% Encrypted & Verifiable Electronic Ballots</span>
+            <span class="live-clock"><i class="fa-regular fa-clock"></i> <span id="currentClock">System Online</span></span>
+        </div>
+    </div>
+
+    <!-- Main Navigation Bar -->
+    <nav class="navbar" id="mainNavbar">
+        <div class="container nav-container">
+            <a href="{{ url_for('index') }}" class="brand-logo">
+                <div class="logo-icon"><i class="fa-solid fa-check-to-slot"></i></div>
+                <div class="logo-text">
+                    <span class="logo-title">Voting Management System</span>
+                    <span class="logo-subtitle">Secure & Transparent Democracy</span>
+                </div>
+            </a>
+
+            <!-- Mobile Menu Toggle Button -->
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <!-- Navigation Links -->
+            <div class="nav-menu" id="navMenu">
+                <ul class="nav-links">
+                    <li>
+                        <a href="{{ url_for('index') }}" class="nav-item {% if request.endpoint == 'index' %}active{% endif %}">
+                            <i class="fa-solid fa-house"></i> Home
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('about') }}" class="nav-item {% if request.endpoint == 'about' %}active{% endif %}">
+                            <i class="fa-solid fa-circle-info"></i> About
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('results') }}" class="nav-item {% if request.endpoint == 'results' %}active{% endif %}">
+                            <i class="fa-solid fa-chart-column"></i> Results
+                        </a>
+                    </li>
+
+                    {% if is_logged_in %}
+                        {% if current_user.role == 'admin' %}
+                            <li class="dropdown">
+                                <a href="{{ url_for('admin_dashboard') }}" class="nav-item admin-badge-link {% if 'admin' in request.endpoint %}active{% endif %}">
+                                    <i class="fa-solid fa-gauge-high"></i> Admin Portal <i class="fa-solid fa-chevron-down dropdown-arrow"></i>
+                                </a>
+                                <div class="dropdown-content">
+                                    <a href="{{ url_for('admin_dashboard') }}"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+                                    <a href="{{ url_for('admin_elections') }}"><i class="fa-solid fa-box-archive"></i> Manage Elections</a>
+                                    <a href="{{ url_for('admin_candidates') }}"><i class="fa-solid fa-user-group"></i> Manage Candidates</a>
+                                    <a href="{{ url_for('admin_voters') }}"><i class="fa-solid fa-id-card"></i> Registered Voters</a>
+                                    <a href="{{ url_for('admin_audit_logs') }}"><i class="fa-solid fa-fingerprint"></i> Audit Trail</a>
+                                    <div class="dropdown-divider"></div>
+                                    <a href="{{ url_for('admin_logout') }}" class="text-danger font-bold"><i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out (Admin)</a>
+                                </div>
+                            </li>
+                        {% else %}
+                            <li>
+                                <a href="{{ url_for('voter_dashboard') }}" class="nav-item {% if request.endpoint == 'voter_dashboard' %}active{% endif %}">
+                                    <i class="fa-solid fa-square-poll-vertical"></i> Ballot Dashboard
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ url_for('profile') }}" class="nav-item {% if request.endpoint == 'profile' %}active{% endif %}">
+                                    <i class="fa-solid fa-id-badge"></i> My Profile
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+
+                <div class="nav-actions">
+                    {% if is_logged_in %}
+                        <div class="user-pill">
+                            <span class="user-avatar-circle">
+                                {{ current_user.full_name[0] | upper }}
+                            </span>
+                            <div class="user-meta">
+                                <span class="user-name">{{ current_user.full_name }}</span>
+                                <span class="user-role-badge {{ current_user.role }}">{{ current_user.role | capitalize }}</span>
+                            </div>
+                            <button type="button" class="btn-logout-pill" onclick="openLogoutModal('{{ url_for('admin_logout' if current_user.role == 'admin' else 'logout') }}')" title="Sign Out">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+                            </button>
+                        </div>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="btn btn-outline">
+                            <i class="fa-solid fa-right-to-bracket"></i> Login
+                        </a>
+                        <a href="{{ url_for('register') }}" class="btn btn-primary">
+                            <i class="fa-solid fa-user-plus"></i> Register
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages Container -->
+    <div class="container message-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} fade-in">
+                        <div class="alert-icon">
+                            {% if category == 'success' %}
+                                <i class="fa-solid fa-circle-check"></i>
+                            {% elif category == 'danger' %}
+                                <i class="fa-solid fa-circle-exclamation"></i>
+                            {% elif category == 'warning' %}
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                            {% else %}
+                                <i class="fa-solid fa-circle-info"></i>
+                            {% endif %}
+                        </div>
+                        <div class="alert-body">{{ message }}</div>
+                        <button class="alert-close" onclick="this.parentElement.remove();">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Main Dynamic Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-grid">
+            <div class="footer-col brand-col">
+                <div class="brand-logo footer-logo">
+                    <div class="logo-icon"><i class="fa-solid fa-check-to-slot"></i></div>
+                    <div class="logo-text">
+                        <span class="logo-title">Voting Management System</span>
+                    </div>
+                </div>
+                <p class="footer-desc">
+                    Next-generation democratic voting infrastructure designed for integrity, voter anonymity, real-time verifiable tallies, and absolute transparency.
+                </p>
+                <div class="footer-badges">
+                    <span class="trust-badge"><i class="fa-solid fa-lock"></i> SHA-256 Hashing</span>
+                    <span class="trust-badge"><i class="fa-solid fa-database"></i> SQLite ACID</span>
+                    <span class="trust-badge"><i class="fa-solid fa-shield-check"></i> 1-Voter-1-Vote</span>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4 class="footer-heading">Navigation</h4>
+                <ul class="footer-links">
+                    <li><a href="{{ url_for('index') }}"><i class="fa-solid fa-chevron-right"></i> Home Page</a></li>
+                    <li><a href="{{ url_for('about') }}"><i class="fa-solid fa-chevron-right"></i> About System</a></li>
+                    <li><a href="{{ url_for('results') }}"><i class="fa-solid fa-chevron-right"></i> Election Results</a></li>
+                    <li><a href="{{ url_for('login') }}"><i class="fa-solid fa-chevron-right"></i> Voter Login</a></li>
+                    <li><a href="{{ url_for('register') }}"><i class="fa-solid fa-chevron-right"></i> Voter Registration</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4 class="footer-heading">Elections & Governance</h4>
+                <ul class="footer-links">
+                    <li><a href="{{ url_for('results') }}"><i class="fa-solid fa-chevron-right"></i> Live Tally & Audits</a></li>
+                    <li><a href="{{ url_for('about') }}#security"><i class="fa-solid fa-chevron-right"></i> Cryptographic Receipts</a></li>
+                    <li><a href="{{ url_for('about') }}#faq"><i class="fa-solid fa-chevron-right"></i> Voter FAQ & Guide</a></li>
+                    <li><a href="{{ url_for('admin_login') }}"><i class="fa-solid fa-shield-halved"></i> Administrator Portal</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col contact-col">
+                <h4 class="footer-heading">System Verification</h4>
+                <p class="verification-note">
+                    Every ballot cast generates a unique tamper-evident verification receipt token to ensure accountability without compromising secret ballot privacy.
+                </p>
+                <div class="quick-admin-pill">
+                    <i class="fa-solid fa-server"></i> Platform Status: <strong>Operational (Flask / SQLite)</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <div class="container d-flex justify-between align-center flex-wrap">
+                <div>
+                    <p class="mb-1">&copy; 2026 Voting Management System. All Rights Reserved. Built with Python, Flask, HTML5, CSS3, JavaScript & SQLite.</p>
+                    <p class="educational-disclaimer mb-0" style="font-size: 11px; color: #94a3b8;">
+                        <i class="fa-solid fa-graduation-cap"></i> <strong>Educational Demonstration Project:</strong> Designed for university, institutional, and student polling demonstrations. Not intended or certified for governmental public elections.
+                    </p>
+                </div>
+                <div class="footer-security-links">
+                    <span>Privacy Policy</span> &bull; 
+                    <span>Terms of Voting</span> &bull; 
+                    <span>Independent Audit</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Custom Main JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    <!-- Global Logout Confirmation Modal -->
+    <div class="modal-overlay" id="logoutConfirmModal">
+        <div class="modal-box" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-arrow-right-from-bracket text-danger"></i> Confirm Logout</h3>
+                <button type="button" class="modal-close-btn" onclick="closeLogoutModal()">&times;</button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div class="mb-3">
+                    <span style="display: inline-flex; width: 64px; height: 64px; border-radius: 50%; background-color: #fee2e2; color: #dc2626; align-items: center; justify-content: center; font-size: 28px;">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </span>
+                </div>
+                <h4 class="mb-2">Are you sure you want to log out?</h4>
+                <p class="text-muted small-text mb-0">
+                    Your authenticated session will be terminated securely. Any cast ballots and verification receipts remain cryptographically recorded.
+                </p>
+            </div>
+            <div class="modal-footer d-flex justify-between">
+                <button type="button" class="btn btn-outline" onclick="closeLogoutModal()">
+                    <i class="fa-solid fa-xmark"></i> Cancel
+                </button>
+                <a id="modalConfirmLogoutBtn" href="{{ url_for('logout') }}" class="btn btn-danger">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Yes, Log Out
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openLogoutModal(url) {
+            const btn = document.getElementById('modalConfirmLogoutBtn');
+            if (btn && url) btn.href = url;
+            const modal = document.getElementById('logoutConfirmModal');
+            if (modal) modal.classList.add('show');
+        }
+        function closeLogoutModal() {
+            const modal = document.getElementById('logoutConfirmModal');
+            if (modal) modal.classList.remove('show');
+        }
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+

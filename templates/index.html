@@ -1,0 +1,360 @@
+{% extends 'base.html' %}
+
+{% block title %}Voting Management System - Secure, Transparent & Fast E-Voting{% endblock %}
+
+{% block content %}
+<!-- HERO SECTION -->
+<section class="hero-section">
+    <div class="hero-glow"></div>
+    <div class="container hero-container">
+        <div class="hero-content">
+            <div class="hero-badge fade-up">
+                <span class="pulse-dot"></span> Official E-Voting Platform 2026
+            </div>
+            <h1 class="hero-title fade-up">
+                Voting Management <span class="gradient-text">System</span>
+            </h1>
+            <p class="hero-description fade-up">
+                Empowering communities, universities, and institutions with a tamper-resistant, verifiable, and transparent voting infrastructure. Cast your ballot from anywhere with complete peace of mind.
+            </p>
+
+            <div class="hero-actions fade-up">
+                {% if is_logged_in %}
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-hero-primary">
+                            <i class="fa-solid fa-gauge-high"></i> Admin Control Center
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('voter_dashboard') }}" class="btn btn-hero-primary">
+                            <i class="fa-solid fa-check-to-slot"></i> Access Your Ballot
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <a href="{{ url_for('register') }}" class="btn btn-hero-primary">
+                        <i class="fa-solid fa-user-plus"></i> Register as a Voter
+                    </a>
+                    <a href="{{ url_for('login') }}" class="btn btn-hero-secondary">
+                        <i class="fa-solid fa-right-to-bracket"></i> Voter Sign In
+                    </a>
+                {% endif %}
+                <a href="{{ url_for('results') }}" class="btn btn-hero-outline">
+                    <i class="fa-solid fa-square-poll-vertical"></i> View Live Results
+                </a>
+            </div>
+
+            <!-- Quick Trust Pill List -->
+            <div class="hero-trust-list fade-up">
+                <div class="trust-item">
+                    <i class="fa-solid fa-circle-check text-success"></i>
+                    <span>One Voter, One Vote</span>
+                </div>
+                <div class="trust-item">
+                    <i class="fa-solid fa-lock text-primary"></i>
+                    <span>Secret & Anonymous Ballot</span>
+                </div>
+                <div class="trust-item">
+                    <i class="fa-solid fa-receipt text-warning"></i>
+                    <span>SHA-256 Verifiable Receipt</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-graphic fade-left">
+            <div class="ballot-card-showcase">
+                <div class="ballot-header">
+                    <div class="live-indicator">
+                        <span class="live-dot"></span> LIVE BALLOT ACTIVE
+                    </div>
+                    <span class="ballot-code">ELEC-2026-01</span>
+                </div>
+
+                <div class="ballot-preview-body">
+                    {% if featured_candidates %}
+                        {% for cand in featured_candidates %}
+                            <div class="ballot-candidate-item {% if loop.first %}selected{% endif %}">
+                                <div class="cand-radio {% if loop.first %}checked{% endif %}">{% if loop.first %}<i class="fa-solid fa-check"></i>{% endif %}</div>
+                                <div class="cand-avatar-sm" style="background-color: {{ cand.color_accent or '#2563eb' }};">{{ cand.name[0] }}</div>
+                                <div class="cand-details">
+                                    <div class="cand-name">{{ cand.name }} <small class="text-muted">({{ cand.candidate_id or ('CND-2026-' ~ cand.id) }})</small></div>
+                                    <div class="cand-party">{{ cand.party }}</div>
+                                </div>
+                                <span class="{% if loop.first %}vote-tag{% else %}badge-status-sm{% endif %}" style="font-size: 11px;">Candidate Option {{ loop.index }}</span>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="ballot-preview-footer">
+                    <div class="security-chip">
+                        <i class="fa-solid fa-shield-halved"></i> Cryptographic Audit Trail
+                    </div>
+                    <span class="digital-stamp">CERTIFIED</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- REAL-TIME PLATFORM METRICS -->
+<section class="stats-counter-section">
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon-wrapper bg-blue-light">
+                    <i class="fa-solid fa-id-card text-blue"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-number" data-target="{{ stats.voters_count }}">{{ stats.voters_count }}</div>
+                    <div class="stat-label">Registered Voters</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon-wrapper bg-green-light">
+                    <i class="fa-solid fa-circle-play text-green"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-number" data-target="{{ stats.active_elections }}">{{ stats.active_elections }}</div>
+                    <div class="stat-label">Live Elections</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon-wrapper bg-purple-light">
+                    <i class="fa-solid fa-box-archive text-purple"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-number" data-target="{{ stats.total_votes }}">{{ stats.total_votes }}</div>
+                    <div class="stat-label">Verified Ballots Cast</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon-wrapper bg-emerald-light">
+                    <i class="fa-solid fa-shield-virus text-emerald"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-number">100%</div>
+                    <div class="stat-label">Audit Accuracy</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURED & ACTIVE ELECTIONS -->
+<section class="elections-section">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-tag"><i class="fa-solid fa-boxes-stacked"></i> Public Elections</span>
+            <h2 class="section-title">Current & Concluded Ballots</h2>
+            <p class="section-subtitle">
+                Explore active voting sessions or review final audited tallies for concluded institutional elections.
+            </p>
+        </div>
+
+        <div class="elections-grid">
+            {% for el in elections %}
+                <div class="election-card status-{{ el.status }}">
+                    <div class="card-top-bar">
+                        <span class="category-pill">{{ el.category }}</span>
+                        {% if el.status == 'active' %}
+                            <span class="status-badge status-active">
+                                <span class="pulse-dot-sm"></span> ACTIVE
+                            </span>
+                        {% elif el.status == 'upcoming' %}
+                            <span class="status-badge status-upcoming">
+                                <i class="fa-solid fa-calendar-clock"></i> UPCOMING
+                            </span>
+                        {% else %}
+                            <span class="status-badge status-closed">
+                                <i class="fa-solid fa-lock"></i> CONCLUDED
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <h3 class="election-card-title">{{ el.title }}</h3>
+                    <p class="election-card-desc">{{ el.description[:130] }}...</p>
+
+                    <div class="election-meta-row">
+                        <div class="meta-item">
+                            <i class="fa-solid fa-user-group text-primary"></i>
+                            <span><strong>{{ el.candidate_count }}</strong> Candidates</span>
+                        </div>
+                        <div class="meta-item">
+                            <i class="fa-solid fa-check-to-slot text-success"></i>
+                            <span><strong>{{ el.total_votes }}</strong> Ballots Cast</span>
+                        </div>
+                    </div>
+
+                    <div class="election-dates">
+                        <i class="fa-regular fa-clock"></i> Closes: <strong>{{ el.end_date }}</strong>
+                    </div>
+
+                    <div class="card-action-footer">
+                        {% if el.status == 'active' %}
+                            {% if is_logged_in and current_user.role == 'voter' %}
+                                {% if el.id in voted_election_ids %}
+                                    <span class="btn btn-sm btn-disabled-voted">
+                                        <i class="fa-solid fa-circle-check"></i> You Voted
+                                    </span>
+                                {% else %}
+                                    <a href="{{ url_for('vote', election_id=el.id) }}" class="btn btn-sm btn-primary">
+                                        <i class="fa-solid fa-envelope-open-text"></i> Vote Now
+                                    </a>
+                                {% endif %}
+                            {% elif not is_logged_in %}
+                                <a href="{{ url_for('login') }}" class="btn btn-sm btn-primary">
+                                    <i class="fa-solid fa-right-to-bracket"></i> Login to Vote
+                                </a>
+                            {% endif %}
+                        {% endif %}
+
+                        <a href="{{ url_for('results', election_id=el.id) }}" class="btn btn-sm btn-outline">
+                            <i class="fa-solid fa-chart-pie"></i> View Tally
+                        </a>
+                    </div>
+                </div>
+            {% else %}
+                <div class="empty-state-box col-full">
+                    <i class="fa-solid fa-inbox fa-3x"></i>
+                    <h3>No Elections Configured Yet</h3>
+                    <p>Log in as administrator to launch your first election.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- HOW IT WORKS STEP-BY-STEP -->
+<section class="how-it-works-section">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-tag"><i class="fa-solid fa-wand-magic-sparkles"></i> Simple & Secure</span>
+            <h2 class="section-title">How The System Works</h2>
+            <p class="section-subtitle">
+                Cast your confidential vote in four simple steps without ever waiting in long queues.
+            </p>
+        </div>
+
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-number">01</div>
+                <div class="step-icon bg-blue-grad">
+                    <i class="fa-solid fa-id-badge"></i>
+                </div>
+                <h4 class="step-title">Register & Verify</h4>
+                <p class="step-desc">
+                    Sign up with your verified details. You are allocated an exclusive, tamper-proof Voter Identification ID.
+                </p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">02</div>
+                <div class="step-icon bg-purple-grad">
+                    <i class="fa-solid fa-list-check"></i>
+                </div>
+                <h4 class="step-title">Browse Elections</h4>
+                <p class="step-desc">
+                    Access candidate manifestos, political agendas, and voting schedules before casting your ballot.
+                </p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">03</div>
+                <div class="step-icon bg-emerald-grad">
+                    <i class="fa-solid fa-fingerprint"></i>
+                </div>
+                <h4 class="step-title">Cast Secret Ballot</h4>
+                <p class="step-desc">
+                    Submit your choice. The SQLite relational constraints enforce strictly one vote per voter per ballot.
+                </p>
+            </div>
+
+            <div class="step-card">
+                <div class="step-number">04</div>
+                <div class="step-icon bg-amber-grad">
+                    <i class="fa-solid fa-receipt"></i>
+                </div>
+                <h4 class="step-title">Receive Digital Receipt</h4>
+                <p class="step-desc">
+                    Obtain a unique SHA-256 digital receipt hash to verify that your ballot is counted in live results.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SECURITY & INTEGRITY FEATURES -->
+<section class="features-section">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-tag"><i class="fa-solid fa-shield-halved"></i> Institutional Trust</span>
+            <h2 class="section-title">Engineered for Uncompromising Integrity</h2>
+            <p class="section-subtitle">
+                Built with industry standard cybersecurity standards for privacy and data consistency.
+            </p>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-box">
+                <div class="feature-icon"><i class="fa-solid fa-user-lock"></i></div>
+                <h3 class="feature-title">Voter Anonymity Guaranteed</h3>
+                <p class="feature-desc">
+                    Your candidate choice is disconnected from personal identifiers on public reports to preserve complete ballot secrecy.
+                </p>
+            </div>
+
+            <div class="feature-box">
+                <div class="feature-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                <h3 class="feature-title">Double-Voting Prevention</h3>
+                <p class="feature-desc">
+                    Database-level unique compound keys strictly disallow duplicate submissions. Every attempt is logged in our audit trail.
+                </p>
+            </div>
+
+            <div class="feature-box">
+                <div class="feature-icon"><i class="fa-solid fa-chart-line"></i></div>
+                <h3 class="feature-title">Live Verifiable Results</h3>
+                <p class="feature-desc">
+                    Interactive charts and turnout percentages update instantly with real-time data visualisations powered by Chart.js.
+                </p>
+            </div>
+
+            <div class="feature-box">
+                <div class="feature-icon"><i class="fa-solid fa-shield-heart"></i></div>
+                <h3 class="feature-title">Immutable Audit Trail</h3>
+                <p class="feature-desc">
+                    System-wide actions including ballot submissions, administrator configuration, and logins are recorded chronologically.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CALL TO ACTION BANNER -->
+<section class="cta-banner-section">
+    <div class="container">
+        <div class="cta-card">
+            <div class="cta-content">
+                <h2 class="cta-title">Ready to Exercise Your Democratic Right?</h2>
+                <p class="cta-desc">
+                    Join hundreds of registered voters on our secure platform. Register today or sign in to cast your ballot.
+                </p>
+                <div class="cta-actions">
+                    <a href="{{ url_for('register') }}" class="btn btn-light-solid">
+                        <i class="fa-solid fa-user-plus"></i> Create Voter Account
+                    </a>
+                    <a href="{{ url_for('about') }}" class="btn btn-outline-white">
+                        <i class="fa-solid fa-book-open"></i> Learn More About Security
+                    </a>
+                </div>
+            </div>
+            <div class="cta-badge-graphic">
+                <i class="fa-solid fa-shield-check"></i>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

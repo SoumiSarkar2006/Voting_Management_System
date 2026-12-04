@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Elections - Admin Control{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container d-flex justify-between align-center flex-wrap gap-3">
+        <div>
+            <span class="page-tag"><i class="fa-solid fa-boxes-stacked"></i> Administrator Portal</span>
+            <h1 class="page-title">Manage Elections</h1>
+            <p class="page-subtitle">Create, monitor, open, close, and configure elections.</p>
+        </div>
+        <a href="{{ url_for('admin_election_new') }}" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> Create New Election
+        </a>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="dashboard-card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Election Details</th>
+                        <th>Category</th>
+                        <th>Timeline</th>
+                        <th>Candidates</th>
+                        <th>Ballots</th>
+                        <th>Status Controller</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for el in elections %}
+                        <tr>
+                            <td><code>#{{ el.id }}</code></td>
+                            <td>
+                                <strong class="table-main-title">{{ el.title }}</strong>
+                                <p class="text-muted mb-0 small-text">{{ el.description[:80] }}...</p>
+                            </td>
+                            <td><span class="category-pill">{{ el.category }}</span></td>
+                            <td>
+                                <small class="d-block"><strong>Starts:</strong> {{ el.start_date }}</small>
+                                <small class="d-block"><strong>Ends:</strong> {{ el.end_date }}</small>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin_candidates', election_id=el.id) }}" class="btn-link-action">
+                                    <i class="fa-solid fa-users"></i> {{ el.candidate_count }}
+                                </a>
+                            </td>
+                            <td><strong>{{ el.vote_count }}</strong></td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_election_toggle_status', election_id=el.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <select name="status" class="form-select-sm status-select-{{ el.status }}" onchange="this.form.submit()">
+                                        <option value="active" {% if el.status == 'active' %}selected{% endif %}>Active</option>
+                                        <option value="upcoming" {% if el.status == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                                        <option value="closed" {% if el.status == 'closed' %}selected{% endif %}>Closed</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td>
+                                <div class="action-btn-group">
+                                    <a href="{{ url_for('admin_candidates_new', election_id=el.id) }}" class="btn-action-icon text-success" title="Add Candidate to this election">
+                                        <i class="fa-solid fa-user-plus"></i>
+                                    </a>
+                                    <a href="{{ url_for('results', election_id=el.id) }}" class="btn-action-icon text-primary" title="View Results">
+                                        <i class="fa-solid fa-chart-column"></i>
+                                    </a>
+                                    <a href="{{ url_for('admin_election_edit', election_id=el.id) }}" class="btn-action-icon" title="Edit Election">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </a>
+                                    <form method="POST" action="{{ url_for('admin_election_delete', election_id=el.id) }}" class="d-inline" onsubmit="return confirm('Delete this election and all associated candidates and votes? This cannot be undone.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn-action-icon text-danger" title="Delete Election">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                No elections created yet. Click "+ Create New Election" above.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

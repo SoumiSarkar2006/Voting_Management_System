@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Voter Registration - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card register-card">
+        <div class="auth-header">
+            <div class="auth-icon-circle bg-emerald-light">
+                <i class="fa-solid fa-id-card text-emerald"></i>
+            </div>
+            <h2>Voter Registration</h2>
+            <p>Enroll in the voting system with your verified identity to cast confidential ballots.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('register') }}" class="auth-form" id="registerForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <!-- 1. Full Name -->
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="full_name" class="form-label">
+                        <i class="fa-solid fa-user"></i> Full Name *
+                    </label>
+                    <input type="text" id="full_name" name="full_name" class="form-control" placeholder="e.g. Alex Rivera" required autofocus>
+                </div>
+
+                <!-- 2. Voter ID -->
+                <div class="form-group">
+                    <div class="d-flex justify-between align-center">
+                        <label for="voter_id" class="form-label">
+                            <i class="fa-solid fa-id-badge"></i> Voter ID *
+                        </label>
+                        <button type="button" class="btn-link-action" onclick="generateVoterId()">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Generate
+                        </button>
+                    </div>
+                    <input type="text" id="voter_id" name="voter_id" class="form-control" placeholder="e.g. VOT-2026-94821" required>
+                    <small class="text-muted">Enter your official card ID or click Auto-Generate.</small>
+                </div>
+            </div>
+
+            <!-- 3. Email Address & Optional Username -->
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="email" class="form-label">
+                        <i class="fa-solid fa-envelope"></i> Email Address *
+                    </label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="alex@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="username" class="form-label">
+                        <i class="fa-solid fa-at"></i> Username (Optional)
+                    </label>
+                    <input type="text" id="username" name="username" class="form-control" placeholder="Defaults to your Voter ID">
+                    <small class="text-muted">You can log in with either your Voter ID or username.</small>
+                </div>
+            </div>
+
+            <!-- 4. Password -->
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="password" class="form-label">
+                        <i class="fa-solid fa-lock"></i> Password *
+                    </label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" class="form-control" placeholder="Min 6 characters" minlength="6" required>
+                        <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('password', this)" title="Show/Hide Password">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password" class="form-label">
+                        <i class="fa-solid fa-shield-check"></i> Confirm Password *
+                    </label>
+                    <div class="password-wrapper">
+                        <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Repeat password" minlength="6" required>
+                        <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('confirm_password', this)" title="Show/Hide Password">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="security-indicator-pill mb-3">
+                <i class="fa-solid fa-database text-success"></i>
+                <span>Details securely saved in SQLite database with salted SHA/Scrypt password hashing.</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg">
+                <i class="fa-solid fa-user-check"></i> Register Voter & Save Details
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already have a registered account? <a href="{{ url_for('login') }}">Sign in with Voter ID</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function generateVoterId() {
+        const rand = Math.floor(10000 + Math.random() * 90000);
+        const generated = `VOT-2026-${rand}`;
+        document.getElementById('voter_id').value = generated;
+        if (!document.getElementById('username').value) {
+            document.getElementById('username').value = generated.toLowerCase();
+        }
+    }
+</script>
+{% endblock %}

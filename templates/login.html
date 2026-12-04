@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-icon-circle">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h2>Account Sign In</h2>
+            <p>Access your confidential voting ballot or switch to the administrative portal.</p>
+        </div>
+
+        <!-- Role Switcher Tabs -->
+        <div class="auth-role-tabs mb-4">
+            <a href="{{ url_for('login') }}" class="role-tab active">
+                <i class="fa-solid fa-user"></i> Voter Login
+            </a>
+            <a href="{{ url_for('admin_login') }}" class="role-tab">
+                <i class="fa-solid fa-shield-halved"></i> Administrator
+            </a>
+        </div>
+
+        <!-- Quick Demo Credentials Pill Box -->
+        <div class="demo-credentials-box">
+            <div class="demo-header"><i class="fa-solid fa-key"></i> Quick Demo Access (Click to Fill)</div>
+            <div class="demo-buttons">
+                <button type="button" class="btn-demo-pill" onclick="fillCredentials('admin', 'admin123')">
+                    <i class="fa-solid fa-shield"></i> Admin
+                </button>
+                <button type="button" class="btn-demo-pill" onclick="fillCredentials('sarah_connor', 'voter123')">
+                    <i class="fa-solid fa-user"></i> Sarah (Voter)
+                </button>
+                <button type="button" class="btn-demo-pill" onclick="fillCredentials('david_kim', 'voter123')">
+                    <i class="fa-solid fa-user"></i> David (Voter)
+                </button>
+            </div>
+        </div>
+
+        <form method="POST" action="{{ url_for('login', next=request.args.get('next')) }}" class="auth-form" id="loginForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="login_id" class="form-label">
+                    <i class="fa-solid fa-user"></i> Username, Email, or Voter ID
+                </label>
+                <div class="input-icon-wrapper">
+                    <input type="text" id="login_id" name="login_id" class="form-control" placeholder="e.g. sarah_connor or VOT-2026-101" required autofocus>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="d-flex justify-between align-center">
+                    <label for="password" class="form-label">
+                        <i class="fa-solid fa-key"></i> Password
+                    </label>
+                </div>
+                <div class="input-icon-wrapper password-wrapper">
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required>
+                    <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('password', this)" title="Show/Hide Password">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg mt-3">
+                <i class="fa-solid fa-right-to-bracket"></i> Sign In to Account
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Not registered as a voter yet? <a href="{{ url_for('register') }}">Create an account here</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function fillCredentials(user, pass) {
+        document.getElementById('login_id').value = user;
+        document.getElementById('password').value = pass;
+    }
+</script>
+{% endblock %}

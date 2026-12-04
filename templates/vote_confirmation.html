@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Vote Confirmed - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container text-center">
+        <span class="page-tag"><i class="fa-solid fa-circle-check text-success"></i> Ballot Confirmed</span>
+        <h1 class="page-title">Vote Successfully Recorded!</h1>
+        <p class="page-subtitle">Your secret ballot has been permanently sealed and counted in the SQLite ledger.</p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="auth-wrapper py-2">
+        <div class="auth-card register-card text-center">
+            <!-- Animated Success Icon -->
+            <div class="vote-success-icon-wrap mb-3">
+                <i class="fa-solid fa-check"></i>
+            </div>
+
+            <h2 class="mb-2">Official Vote Confirmation</h2>
+            <p class="text-muted mb-4">
+                Thank you for participating! In accordance with democratic rules, you have cast your <strong>one allotted ballot</strong> for this election.
+            </p>
+
+            <!-- Voted Candidate Card Preview -->
+            <div class="voted-candidate-card mb-4 p-3 rounded border bg-card-subtle text-left">
+                <div class="d-flex align-center gap-3">
+                    <div class="candidate-photo-cell">
+                        {% if vote_details.candidate_avatar %}
+                            <img src="{{ vote_details.candidate_avatar }}" alt="{{ vote_details.candidate_name }}" style="width: 65px; height: 65px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary);" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <span style="width: 65px; height: 65px; border-radius: 50%; background-color: {{ vote_details.candidate_color or '#2563eb' }}; display: none; align-items: center; justify-content: center; color: #fff; font-size: 22px; font-weight: bold;">{{ vote_details.candidate_name[0] }}</span>
+                        {% else %}
+                            <span style="width: 65px; height: 65px; border-radius: 50%; background-color: {{ vote_details.candidate_color or '#2563eb' }}; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; font-weight: bold;">{{ vote_details.candidate_name[0] }}</span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <span class="small-text text-muted d-block">BALLOT CAST FOR:</span>
+                        <h3 class="mb-1">{{ vote_details.candidate_name }}</h3>
+                        <span class="party-badge" style="border-left: 3px solid {{ vote_details.candidate_color or '#2563eb' }};">
+                            {{ vote_details.candidate_party }}
+                        </span>
+                        {% if vote_details.candidate_code %}
+                            <code class="ml-2">({{ vote_details.candidate_code }})</code>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cryptographic Verification Receipt Box -->
+            <div class="receipt-display-box mb-4 p-3 rounded border bg-green-light">
+                <span class="small-text font-bold text-success d-block mb-1">
+                    <i class="fa-solid fa-receipt"></i> YOUR SHA-256 DIGITAL RECEIPT TOKEN:
+                </span>
+                <div class="d-flex justify-between align-center p-2 rounded bg-white border">
+                    <code class="font-bold text-success" style="font-size: 16px;">{{ vote_details.receipt_hash }}</code>
+                    <button type="button" class="btn btn-sm btn-outline-success" onclick="copyToClipboard('{{ vote_details.receipt_hash }}', this)">
+                        <i class="fa-regular fa-copy"></i> Copy Token
+                    </button>
+                </div>
+                <small class="text-muted d-block mt-2">
+                    <i class="fa-solid fa-lock"></i> Recorded in SQLite ledger at {{ vote_details.cast_at }}. Keep this receipt to independently verify your ballot.
+                </small>
+            </div>
+
+            <!-- Single Vote Rule Note -->
+            <div class="security-indicator-pill mb-4 text-left">
+                <i class="fa-solid fa-shield-halved text-success"></i>
+                <span><strong>Single Vote Enforced:</strong> Your voter ID has been sealed for <em>{{ vote_details.election_title }}</em>. Duplicate votes are strictly prohibited.</span>
+            </div>
+
+            <!-- Quick Navigation Actions -->
+            <div class="d-flex justify-center gap-3 flex-wrap">
+                <a href="{{ url_for('results', election_id=vote_details.election_id) }}" class="btn btn-primary">
+                    <i class="fa-solid fa-chart-column"></i> View Live Results
+                </a>
+                <a href="{{ url_for('voter_dashboard') }}" class="btn btn-outline">
+                    <i class="fa-solid fa-house"></i> Voter Dashboard
+                </a>
+                <a href="{{ url_for('profile') }}" class="btn btn-outline">
+                    <i class="fa-solid fa-id-badge"></i> My Voting Receipts
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

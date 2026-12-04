@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}About System & Architecture - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container text-center">
+        <span class="page-tag"><i class="fa-solid fa-circle-info"></i> System Architecture</span>
+        <h1 class="page-title">About Voting Management System</h1>
+        <p class="page-subtitle">
+            A state-of-the-art electronic election platform combining democratic transparency, voter privacy, and strict cryptographic accountability.
+        </p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Mission & Overview Grid -->
+    <div class="about-grid">
+        <div class="about-card">
+            <div class="about-icon bg-blue-grad"><i class="fa-solid fa-bullseye"></i></div>
+            <h3>Our Mission</h3>
+            <p>
+                To provide universities, civic organizations, and corporate bodies with an intuitive, tamper-evident digital voting environment that eliminates long lines, reduces logistical overhead, and guarantees verifiable results.
+            </p>
+        </div>
+
+        <div class="about-card">
+            <div class="about-icon bg-emerald-grad"><i class="fa-solid fa-shield-halved"></i></div>
+            <h3>Secret Ballot Guarantee</h3>
+            <p>
+                In compliance with international democratic norms, ballots are decoupled from voter profiles in public reporting. While the system authenticates that a voter has participated, choices remain confidential.
+            </p>
+        </div>
+
+        <div class="about-card">
+            <div class="about-icon bg-purple-grad"><i class="fa-solid fa-receipt"></i></div>
+            <h3>Verifiable Receipts</h3>
+            <p>
+                Upon casting a ballot, the voter receives an encrypted verification receipt token generated with SHA-256. This token serves as personal cryptographic proof of voting.
+            </p>
+        </div>
+    </div>
+
+    <!-- Technical Architecture Section -->
+    <div class="tech-stack-card mt-5" id="security">
+        <div class="section-header text-center">
+            <span class="section-tag"><i class="fa-solid fa-code"></i> Engineering Specifications</span>
+            <h2 class="section-title">Built with Robust Modern Technologies</h2>
+            <p class="section-subtitle">
+                Each technology was selected to guarantee security, fast response times, and ease of deployment.
+            </p>
+        </div>
+
+        <div class="tech-grid">
+            <div class="tech-item">
+                <div class="tech-badge"><i class="fa-brands fa-python text-yellow"></i> Python</div>
+                <h4>Core Logic & Controller</h4>
+                <p>Powers backend business logic, session validation, route enforcement, and cryptographic receipt calculation.</p>
+            </div>
+
+            <div class="tech-item">
+                <div class="tech-badge"><i class="fa-solid fa-pepper-hot text-danger"></i> Flask</div>
+                <h4>Micro-Web Framework</h4>
+                <p>Delivers lightweight routing, modular Jinja2 template rendering, secure cookies, and RESTful chart endpoints.</p>
+            </div>
+
+            <div class="tech-item">
+                <div class="tech-badge"><i class="fa-solid fa-database text-blue"></i> SQLite 3</div>
+                <h4>Relational Database</h4>
+                <p>Provides ACID transaction guarantees, foreign-key cascade enforcement, and unique voter-ballot constraints.</p>
+            </div>
+
+            <div class="tech-item">
+                <div class="tech-badge"><i class="fa-brands fa-js text-warning"></i> JavaScript & Charts</div>
+                <h4>Client-Side Dynamism</h4>
+                <p>Powers live visual polling charts (Chart.js), real-time form validation, confirmation modals, and receipt clipboard copy.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Safeguards -->
+    <div class="security-pillars-section mt-5">
+        <div class="section-header text-center">
+            <span class="section-tag"><i class="fa-solid fa-lock"></i> Trust & Security</span>
+            <h2 class="section-title">Key Security Safeguards</h2>
+        </div>
+
+        <div class="pillars-list">
+            <div class="pillar-row">
+                <div class="pillar-icon"><i class="fa-solid fa-fingerprint"></i></div>
+                <div class="pillar-content">
+                    <h4>1. Strict One-Voter, One-Vote Constraint</h4>
+                    <p>Enforced at both the controller layer and SQLite database schema via <code>UNIQUE(election_id, voter_id)</code>. Any attempt to cast more than one ballot in a single election is blocked instantly.</p>
+                </div>
+            </div>
+
+            <div class="pillar-row">
+                <div class="pillar-icon"><i class="fa-solid fa-key"></i></div>
+                <div class="pillar-content">
+                    <h4>2. Password Protection & Cryptographic Hashing</h4>
+                    <p>All voter credentials are encrypted using Werkzeug's modern Scrypt/PBKDF2 salted hash algorithms. Passwords are never stored in plain text.</p>
+                </div>
+            </div>
+
+            <div class="pillar-row">
+                <div class="pillar-icon"><i class="fa-solid fa-file-shield"></i></div>
+                <div class="pillar-content">
+                    <h4>3. Comprehensive Chronological Audit Log</h4>
+                    <p>Every administrative intervention, election creation, candidate modification, and ballot casting generates an immutable entry in the audit ledger with timestamp and remote client identifier.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Frequently Asked Questions Accordion -->
+    <div class="faq-section mt-5" id="faq">
+        <div class="section-header text-center">
+            <span class="section-tag"><i class="fa-solid fa-circle-question"></i> Help & Clarity</span>
+            <h2 class="section-title">Frequently Asked Questions</h2>
+        </div>
+
+        <div class="accordion-container">
+            <div class="accordion-item">
+                <button class="accordion-header">
+                    <span>How do I obtain a Voter Identification ID?</span>
+                    <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <div class="accordion-body">
+                    When you complete the Voter Registration form, the system automatically assigns you a unique Voter ID (e.g., <code>VOT-2026-XXXXX</code>). You can also provide an institutional ID if assigned by your organization.
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <button class="accordion-header">
+                    <span>Is my vote confidential? Can administrators see who I voted for?</span>
+                    <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <div class="accordion-body">
+                    Yes, your choice is strictly confidential. Public reports and chart summaries only display aggregated totals. The receipt token given to you proves that your vote was counted without exposing your candidate selection.
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <button class="accordion-header">
+                    <span>Can I change or update my vote after submitting?</span>
+                    <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <div class="accordion-body">
+                    No. To prevent ballot tampering or coercion, votes are final once submitted. The system asks for your explicit confirmation before finalizing the ballot submission.
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <button class="accordion-header">
+                    <span>Where can I see live results and final winners?</span>
+                    <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <div class="accordion-body">
+                    Click the <strong>Results</strong> link on the top navigation bar. You can choose any ongoing or concluded election to see candidate breakdowns, percentage splits, and interactive bar and doughnut charts.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

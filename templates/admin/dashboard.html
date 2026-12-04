@@ -1,0 +1,383 @@
+{% extends 'base.html' %}
+
+{% block title %}Administrator Dashboard - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="admin-header-banner">
+    <div class="container d-flex justify-between align-center flex-wrap gap-3">
+        <div>
+            <span class="admin-title-badge"><i class="fa-solid fa-lock"></i> SYSTEM CONTROLLER</span>
+            <h1 class="dashboard-title">Administrator Dashboard</h1>
+            <p class="dashboard-subtitle">Real-time election oversight, candidate governance, voter management, and live audit tallies.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ url_for('admin_candidates') }}" class="btn btn-outline-white">
+                <i class="fa-solid fa-user-group"></i> Manage Candidates
+            </a>
+            <a href="{{ url_for('results') }}" class="btn btn-light-solid">
+                <i class="fa-solid fa-chart-column"></i> View Voting Results
+            </a>
+            <a href="{{ url_for('admin_election_new') }}" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> New Election
+            </a>
+            <button type="button" class="btn btn-outline-white" onclick="openLogoutModal('{{ url_for('admin_logout') }}')" title="Sign out of Administrator Portal">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- 1. KEY ADMINISTRATIVE METRICS (Total Voters, Total Candidates, Total Votes, Election Status) -->
+    <div class="stats-grid mb-4">
+        <!-- Metric 1: Total Registered Voters -->
+        <a href="{{ url_for('admin_voters') }}" class="stat-card stat-card-link">
+            <div class="stat-icon-wrapper bg-blue-light">
+                <i class="fa-solid fa-users text-blue"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-number">{{ stats.total_voters }}</div>
+                <div class="stat-label">Total Registered Voters</div>
+                <small class="text-primary font-bold">View Voter Roll &rarr;</small>
+            </div>
+        </a>
+
+        <!-- Metric 2: Total Candidates -->
+        <a href="{{ url_for('admin_candidates') }}" class="stat-card stat-card-link">
+            <div class="stat-icon-wrapper bg-amber-light">
+                <i class="fa-solid fa-user-tie text-amber"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-number">{{ stats.total_candidates }}</div>
+                <div class="stat-label">Total Candidates</div>
+                <small class="text-warning font-bold">Manage Candidates &rarr;</small>
+            </div>
+        </a>
+
+        <!-- Metric 3: Total Votes -->
+        <a href="{{ url_for('results') }}" class="stat-card stat-card-link">
+            <div class="stat-icon-wrapper bg-purple-light">
+                <i class="fa-solid fa-check-to-slot text-purple"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-number">{{ stats.total_votes }}</div>
+                <div class="stat-label">Total Ballots Cast</div>
+                <small class="text-purple font-bold">View Live Results &rarr;</small>
+            </div>
+        </a>
+
+        <!-- Metric 4: Election Status -->
+        <a href="{{ url_for('admin_elections') }}" class="stat-card stat-card-link">
+            <div class="stat-icon-wrapper bg-green-light">
+                <i class="fa-solid fa-circle-play text-green"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-number">{{ stats.active_elections }} <span class="stat-subnum text-muted">/ {{ stats.total_elections }}</span></div>
+                <div class="stat-label">Active / Total Elections</div>
+                <small class="text-success font-bold">Inspect Statuses &rarr;</small>
+            </div>
+        </a>
+    </div>
+
+    <!-- 2. QUICK MANAGEMENT ACTIONS -->
+    <div class="admin-quick-grid mb-4">
+        <!-- Manage Candidates Shortcut -->
+        <a href="{{ url_for('admin_candidates') }}" class="quick-admin-tile">
+            <div class="tile-icon bg-emerald-grad"><i class="fa-solid fa-user-group"></i></div>
+            <div class="tile-content">
+                <h4>Manage Candidates</h4>
+                <p>Register, edit, view vote tallies, and assign candidate manifestos & party colors.</p>
+            </div>
+        </a>
+
+        <!-- View Voting Results Shortcut -->
+        <a href="{{ url_for('results') }}" class="quick-admin-tile">
+            <div class="tile-icon bg-blue-grad"><i class="fa-solid fa-chart-pie"></i></div>
+            <div class="tile-content">
+                <h4>View Voting Results</h4>
+                <p>Real-time interactive Chart.js bar and doughnut tallies, rankings, and CSV export.</p>
+            </div>
+        </a>
+
+        <!-- Manage Elections Shortcut -->
+        <a href="{{ url_for('admin_elections') }}" class="quick-admin-tile">
+            <div class="tile-icon bg-purple-grad"><i class="fa-solid fa-boxes-stacked"></i></div>
+            <div class="tile-content">
+                <h4>Manage Elections</h4>
+                <p>Configure timelines, launch new ballots, and toggle status (Active, Upcoming, Closed).</p>
+            </div>
+        </a>
+
+        <!-- Registered Voters Shortcut -->
+        <a href="{{ url_for('admin_voters') }}" class="quick-admin-tile">
+            <div class="tile-icon bg-amber-grad"><i class="fa-solid fa-id-card"></i></div>
+            <div class="tile-content">
+                <h4>Registered Voters</h4>
+                <p>Inspect registered citizen records, verify Voter IDs, and monitor participation.</p>
+            </div>
+        </a>
+    </div>
+
+    <!-- 3. MAIN DASHBOARD CONTENT: ELECTIONS STATUS TABLE & RECENT AUDITED BALLOTS -->
+    <div class="admin-two-col-grid">
+        <!-- Elections Summary & Status Controller Table -->
+        <div class="dashboard-card">
+            <div class="card-header-row d-flex justify-between align-center flex-wrap gap-2">
+                <div>
+                    <h3><i class="fa-solid fa-boxes-stacked text-primary"></i> Election Status & Overview</h3>
+                    <p class="text-muted mb-0 small-text">Monitor timelines, vote tallies, and toggle election statuses.</p>
+                </div>
+                <a href="{{ url_for('admin_elections') }}" class="btn-link-action">All Elections <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+
+            <div class="table-responsive mt-3">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Election</th>
+                            <th>Status Controller</th>
+                            <th>Candidates</th>
+                            <th>Votes</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for el in elections %}
+                            <tr>
+                                <td>
+                                    <strong>{{ el.title }}</strong><br>
+                                    <span class="category-pill">{{ el.category }}</span>
+                                    <small class="text-muted d-block mt-1">Closes: {{ el.end_date }}</small>
+                                </td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('admin_election_toggle_status', election_id=el.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="status" class="form-select-sm status-select-{{ el.status }}" onchange="this.form.submit()" title="Click to change status">
+                                            <option value="active" {% if el.status == 'active' %}selected{% endif %}>Active (Voting Open)</option>
+                                            <option value="upcoming" {% if el.status == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                                            <option value="closed" {% if el.status == 'closed' %}selected{% endif %}>Closed (Concluded)</option>
+                                        </select>
+                                    </form>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('admin_candidates', election_id=el.id) }}" class="btn-link-action" title="Manage candidates in this election">
+                                        <i class="fa-solid fa-users"></i> {{ el.candidate_count }} Candidates
+                                    </a>
+                                </td>
+                                <td>
+                                    <strong class="text-primary">{{ el.vote_count }}</strong>
+                                </td>
+                                <td>
+                                    <div class="action-btn-group">
+                                        <!-- View Voting Results Button -->
+                                        <a href="{{ url_for('results', election_id=el.id) }}" class="btn-action-icon text-primary" title="View Voting Results">
+                                            <i class="fa-solid fa-chart-column"></i>
+                                        </a>
+                                        <!-- Manage Candidates Button -->
+                                        <a href="{{ url_for('admin_candidates', election_id=el.id) }}" class="btn-action-icon text-success" title="Manage Candidates">
+                                            <i class="fa-solid fa-user-group"></i>
+                                        </a>
+                                        <!-- Edit Election Button -->
+                                        <a href="{{ url_for('admin_election_edit', election_id=el.id) }}" class="btn-action-icon" title="Edit Election Settings">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    No elections found. Click "+ New Election" to launch one.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Election Visual Tally Chart -->
+            {% if elections %}
+                <div class="chart-summary-wrap mt-4 pt-3 border-top">
+                    <h4 class="mb-3"><i class="fa-solid fa-chart-simple text-primary"></i> Ballots Cast by Election</h4>
+                    <div style="height: 220px; position: relative;">
+                        <canvas id="adminOverviewChart"></canvas>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Real-time Ballots Cast Stream -->
+        <div class="dashboard-card">
+            <div class="card-header-row d-flex justify-between align-center flex-wrap gap-2">
+                <div>
+                    <h3><i class="fa-solid fa-receipt text-success"></i> Live Ballots Stream</h3>
+                    <p class="text-muted mb-0 small-text">Cryptographic ledger of recently cast ballots.</p>
+                </div>
+                <a href="{{ url_for('admin_audit_logs') }}" class="btn-link-action">Full Audit <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+
+            <div class="recent-stream-list mt-3">
+                {% for vote in recent_votes %}
+                    <div class="stream-item">
+                        <div class="stream-icon"><i class="fa-solid fa-check"></i></div>
+                        <div class="stream-body">
+                            <div class="d-flex justify-between align-center">
+                                <span class="stream-user"><strong>{{ vote.full_name }}</strong></span>
+                                <small class="text-muted">{{ vote.cast_at }}</small>
+                            </div>
+                            <div class="stream-election text-muted small-text">{{ vote.election_title }}</div>
+                            <div class="stream-token d-flex justify-between align-center mt-1">
+                                <code>{{ vote.receipt_hash }}</code>
+                                <span class="badge-status-sm text-success"><i class="fa-solid fa-shield-check"></i> Verified</span>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fa-solid fa-inbox fa-2x mb-2 d-block"></i>
+                        No ballots recorded yet.
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Quick Candidate Management Summary -->
+            <div class="candidate-quick-card mt-4 p-3 bg-card-subtle rounded border">
+                <div class="d-flex justify-between align-center mb-2">
+                    <h4 class="mb-0 font-bold"><i class="fa-solid fa-user-plus text-primary"></i> Need to Add a Candidate?</h4>
+                    <a href="{{ url_for('admin_candidates_new') }}" class="btn btn-sm btn-primary">
+                        + Add Candidate
+                    </a>
+                </div>
+                <p class="text-muted small-text mb-0">Register candidates with customized manifestos, positions, and party color accents.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. REGISTERED CANDIDATES DIRECTORY (Directly on Admin Dashboard) -->
+    <div class="dashboard-card mt-4">
+        <div class="card-header-row d-flex justify-between align-center flex-wrap gap-2 mb-3">
+            <div>
+                <h3><i class="fa-solid fa-users text-primary"></i> Registered Candidates Directory</h3>
+                <p class="text-muted mb-0 small-text">Direct oversight of all election candidates, IDs, photos, parties, and live vote counts.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('admin_candidates_new') }}" class="btn btn-primary btn-sm">
+                    <i class="fa-solid fa-user-plus"></i> Add New Candidate
+                </a>
+                <a href="{{ url_for('admin_candidates') }}" class="btn btn-outline btn-sm">
+                    <i class="fa-solid fa-table-list"></i> Full Candidate Manager
+                </a>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 120px;">Candidate ID</th>
+                        <th style="width: 60px;">Photo</th>
+                        <th>Candidate Name</th>
+                        <th>Party Name</th>
+                        <th>Contesting Election</th>
+                        <th>Position</th>
+                        <th>Total Votes</th>
+                        <th style="width: 140px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in candidates %}
+                        <tr>
+                            <td>
+                                <code>{{ c.candidate_id or ('CND-2026-' ~ c.id) }}</code>
+                            </td>
+                            <td>
+                                <div class="candidate-photo-cell">
+                                    {% if c.avatar_url %}
+                                        <img src="{{ c.avatar_url }}" alt="{{ c.name }}" class="table-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span class="table-avatar-fallback" style="background-color: {{ c.color_accent or '#2563eb' }}; display: none;">{{ c.name[0] }}</span>
+                                    {% else %}
+                                        <span class="table-avatar-fallback" style="background-color: {{ c.color_accent or '#2563eb' }};">{{ c.name[0] }}</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <strong class="cand-table-name">{{ c.name }}</strong>
+                            </td>
+                            <td>
+                                <span class="party-badge" style="border-left: 3px solid {{ c.color_accent or '#2563eb' }};">
+                                    {{ c.party }}
+                                </span>
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ c.election_title }}</small>
+                            </td>
+                            <td>
+                                <span class="badge-status-sm">{{ c.position }}</span>
+                            </td>
+                            <td>
+                                <strong class="text-primary" style="font-size: 16px;">{{ c.vote_count }}</strong>
+                            </td>
+                            <td>
+                                <div class="action-btn-group d-flex align-center gap-1">
+                                    <a href="{{ url_for('admin_candidates_edit', candidate_id=c.id) }}" class="btn btn-sm btn-outline" title="Edit Candidate Name & Details">
+                                        <i class="fa-solid fa-pen-to-square"></i> Edit
+                                    </a>
+                                    <a href="{{ url_for('results', election_id=c.election_id) }}" class="btn-action-icon text-primary" title="View Results">
+                                        <i class="fa-solid fa-chart-column"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                No candidates registered yet.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if elections %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const electionLabels = {{ elections | map(attribute='title') | list | tojson }}.map(t => t.length > 25 ? t.substring(0, 25) + '...' : t);
+        const electionVotes = {{ elections | map(attribute='vote_count') | list | tojson }};
+
+        const ctx = document.getElementById('adminOverviewChart');
+        if (ctx) {
+            new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: electionLabels,
+                    datasets: [{
+                        label: 'Ballots Cast',
+                        data: electionVotes,
+                        backgroundColor: '#2563eb',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

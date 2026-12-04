@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile & Voting Receipts - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container text-center">
+        <span class="page-tag"><i class="fa-solid fa-id-badge"></i> Voter Profile</span>
+        <h1 class="page-title">Personal Voter Portal</h1>
+        <p class="page-subtitle">Manage your verified voter identity and inspect your cryptographic ballot receipts.</p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="profile-layout-grid">
+        <!-- Voter Identity Card -->
+        <div class="profile-card">
+            <div class="profile-avatar-large">
+                {{ user.full_name[0] | upper }}
+            </div>
+            <h2 class="profile-full-name">{{ user.full_name }}</h2>
+            <span class="profile-role-badge {{ user.role }}">{{ user.role | capitalize }}</span>
+
+            <div class="voter-id-banner mt-3">
+                <span class="id-label">OFFICIAL VOTER ID</span>
+                <div class="id-value-row">
+                    <strong class="id-code">{{ user.voter_id }}</strong>
+                    <button type="button" class="btn-copy-sm" onclick="copyToClipboard('{{ user.voter_id }}', this)" title="Copy Voter ID">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="profile-details-list mt-4">
+                <div class="profile-detail-item">
+                    <i class="fa-solid fa-at text-muted"></i>
+                    <span>Username: <strong>{{ user.username }}</strong></span>
+                </div>
+                <div class="profile-detail-item">
+                    <i class="fa-solid fa-envelope text-muted"></i>
+                    <span>Email: <strong>{{ user.email }}</strong></span>
+                </div>
+                <div class="profile-detail-item">
+                    <i class="fa-solid fa-calendar-check text-muted"></i>
+                    <span>Registered: <strong>{{ user.created_at }}</strong></span>
+                </div>
+                <div class="profile-detail-item">
+                    <i class="fa-solid fa-circle-check text-success"></i>
+                    <span>Status: <strong>Active & Verified</strong></span>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-top text-center">
+                <button type="button" class="btn btn-outline-danger btn-block" onclick="openLogoutModal('{{ url_for('logout') }}')" style="width: 100%;">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Securely Log Out
+                </button>
+            </div>
+        </div>
+
+        <!-- Voting Receipts Ledger -->
+        <div class="receipts-ledger-card">
+            <div class="card-header-row d-flex justify-between align-center flex-wrap gap-2">
+                <div>
+                    <h3><i class="fa-solid fa-receipt text-primary"></i> Cryptographic Voting Receipts</h3>
+                    <p class="text-muted mb-0">Every ballot you cast generates a tamper-proof SHA-256 digital proof.</p>
+                </div>
+                <span class="badge-count">{{ voting_history | length }} Ballots Cast</span>
+            </div>
+
+            <div class="table-responsive mt-3">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Election</th>
+                            <th>Category</th>
+                            <th>Timestamp</th>
+                            <th>Digital Receipt Hash</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for vote in voting_history %}
+                            <tr>
+                                <td>
+                                    <strong>{{ vote.election_title }}</strong>
+                                    {% if vote.election_status == 'active' %}
+                                        <span class="badge-status-sm text-success">&bull; Active</span>
+                                    {% else %}
+                                        <span class="badge-status-sm text-muted">&bull; Concluded</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="category-pill">{{ vote.category }}</span></td>
+                                <td><small>{{ vote.cast_at }}</small></td>
+                                <td>
+                                    <div class="receipt-code-box">
+                                        <code>{{ vote.receipt_hash }}</code>
+                                        <button type="button" class="btn-copy-sm" onclick="copyToClipboard('{{ vote.receipt_hash }}', this)" title="Copy Receipt">
+                                            <i class="fa-regular fa-copy"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('results') }}" class="btn btn-sm btn-outline">
+                                        <i class="fa-solid fa-chart-simple"></i> View Tally
+                                    </a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    <i class="fa-solid fa-inbox fa-2x mb-2 d-block"></i>
+                                    You have not cast any ballots yet.
+                                    <div class="mt-2">
+                                        <a href="{{ url_for('voter_dashboard') }}" class="btn btn-sm btn-primary">
+                                            Browse Active Elections
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="ledger-info-note mt-3">
+                <i class="fa-solid fa-shield-halved text-success"></i> 
+                <strong>Receipt Verification:</strong> Receipts prove your ballot was counted in the database ledger without disclosing your confidential vote selection to outside parties.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

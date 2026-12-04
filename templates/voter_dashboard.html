@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+
+{% block title %}Voter Dashboard - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="dashboard-header-banner">
+    <div class="container d-flex justify-between align-center flex-wrap gap-3">
+        <div class="dashboard-welcome">
+            <span class="voter-badge-pill"><i class="fa-solid fa-id-card"></i> Voter ID: <strong>{{ current_user.voter_id }}</strong></span>
+            <h1 class="dashboard-title">Welcome, {{ current_user.full_name }}!</h1>
+            <p class="dashboard-subtitle">Select an active election below to review candidates and cast your confidential ballot.</p>
+        </div>
+
+        <div class="dashboard-quick-actions">
+            <a href="{{ url_for('profile') }}" class="btn btn-outline-white">
+                <i class="fa-solid fa-receipt"></i> My Voting Receipts
+            </a>
+            <a href="{{ url_for('results') }}" class="btn btn-light-solid">
+                <i class="fa-solid fa-chart-pie"></i> Public Results
+            </a>
+            <button type="button" class="btn btn-outline-white" onclick="openLogoutModal('{{ url_for('logout') }}')" title="Sign out of Voter Account">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Voter Metrics Cards -->
+    <div class="stats-grid mb-4">
+        <div class="stat-card">
+            <div class="stat-icon-wrapper bg-blue-light">
+                <i class="fa-solid fa-box-archive text-blue"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-number">{{ stats.total_active }}</div>
+                <div class="stat-label">Active Elections</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon-wrapper bg-amber-light">
+                <i class="fa-solid fa-pen-to-square text-amber"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-number">{{ stats.pending_votes }}</div>
+                <div class="stat-label">Pending Your Vote</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon-wrapper bg-green-light">
+                <i class="fa-solid fa-circle-check text-green"></i>
+            </div>
+            <div class="stat-info">
+                <div class="stat-number">{{ stats.total_voted }}</div>
+                <div class="stat-label">Ballots Cast by You</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Elections Section with Filter Tabs -->
+    <div class="dashboard-card">
+        <div class="dashboard-card-header d-flex justify-between align-center flex-wrap gap-2">
+            <div>
+                <h3><i class="fa-solid fa-list-check"></i> Available Elections</h3>
+                <p class="text-muted mb-0">Cast ballots before election end date deadlines.</p>
+            </div>
+            <div class="filter-pills" id="electionFilterPills">
+                <button class="filter-pill active" onclick="filterElections('all')">All ({{ elections | length }})</button>
+                <button class="filter-pill" onclick="filterElections('pending')">Pending Action ({{ stats.pending_votes }})</button>
+                <button class="filter-pill" onclick="filterElections('voted')">Already Voted ({{ stats.total_voted }})</button>
+            </div>
+        </div>
+
+        <div class="elections-grid mt-4" id="electionsList">
+            {% for el in elections %}
+                {% set has_voted = el.id in voted_election_ids %}
+                <div class="election-card status-{{ el.status }} {% if has_voted %}filter-voted{% elif el.status == 'active' %}filter-pending{% endif %}" data-status="{{ el.status }}" data-voted="{{ 'yes' if has_voted else 'no' }}">
+                    <div class="card-top-bar">
+                        <span class="category-pill">{{ el.category }}</span>
+                        {% if el.status == 'active' %}
+                            {% if has_voted %}
+                                <span class="status-badge status-success">
+                                    <i class="fa-solid fa-circle-check"></i> BALLOT RECORDED
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-active">
+                                    <span class="pulse-dot-sm"></span> OPEN FOR VOTING
+                                </span>
+                            {% endif %}
+                        {% elif el.status == 'upcoming' %}
+                            <span class="status-badge status-upcoming">
+                                <i class="fa-solid fa-clock"></i> UPCOMING
+                            </span>
+                        {% else %}
+                            <span class="status-badge status-closed">
+                                <i class="fa-solid fa-lock"></i> CONCLUDED
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <h3 class="election-card-title">{{ el.title }}</h3>
+                    <p class="election-card-desc">{{ el.description }}</p>
+
+                    <div class="election-meta-row">
+                        <div class="meta-item">
+                            <i class="fa-solid fa-users text-primary"></i>
+                            <span>{{ el.candidate_count }} Candidates</span>
+                        </div>
+                        <div class="meta-item">
+                            <i class="fa-solid fa-check-to-slot text-success"></i>
+                            <span>{{ el.total_votes }} Ballots Cast</span>
+                        </div>
+                    </div>
+
+                    <div class="election-dates">
+                        <i class="fa-regular fa-clock"></i> Closes: <strong>{{ el.end_date }}</strong>
+                    </div>
+
+                    {% if has_voted %}
+                        {% set user_vote = voted_election_ids[el.id] %}
+                        <div class="voted-receipt-box">
+                            <div class="receipt-header">
+                                <i class="fa-solid fa-receipt"></i> Verification Token:
+                            </div>
+                            <div class="receipt-token-row">
+                                <code class="receipt-code">{{ user_vote.receipt_hash }}</code>
+                                <button type="button" class="btn-copy-sm" onclick="copyToClipboard('{{ user_vote.receipt_hash }}', this)" title="Copy Receipt">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-1">Submitted at {{ user_vote.cast_at }}</small>
+                        </div>
+                    {% endif %}
+
+                    <div class="card-action-footer">
+                        {% if el.status == 'active' %}
+                            {% if has_voted %}
+                                <span class="btn btn-sm btn-disabled-voted flex-grow-1">
+                                    <i class="fa-solid fa-check"></i> Ballot Completed
+                                </span>
+                            {% else %}
+                                <a href="{{ url_for('vote', election_id=el.id) }}" class="btn btn-sm btn-primary flex-grow-1">
+                                    <i class="fa-solid fa-envelope-open-text"></i> Vote Now
+                                </a>
+                            {% endif %}
+                        {% endif %}
+
+                        <a href="{{ url_for('results', election_id=el.id) }}" class="btn btn-sm btn-outline">
+                            <i class="fa-solid fa-chart-simple"></i> View Tally
+                        </a>
+                    </div>
+                </div>
+            {% else %}
+                <div class="empty-state-box col-full">
+                    <i class="fa-solid fa-box-open fa-3x"></i>
+                    <h3>No Elections Scheduled</h3>
+                    <p>There are no active or scheduled elections at this time.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function filterElections(filterType) {
+        const pills = document.querySelectorAll('#electionFilterPills .filter-pill');
+        pills.forEach(p => p.classList.remove('active'));
+        event.target.classList.add('active');
+
+        const cards = document.querySelectorAll('#electionsList .election-card');
+        cards.forEach(card => {
+            const isVoted = card.getAttribute('data-voted') === 'yes';
+            const status = card.getAttribute('data-status');
+
+            if (filterType === 'all') {
+                card.style.display = 'flex';
+            } else if (filterType === 'pending') {
+                if (!isVoted && status === 'active') {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            } else if (filterType === 'voted') {
+                if (isVoted) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}
+

@@ -1,0 +1,48 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# IDE & Editor settings
+.vscode/
+.idea/
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+
+# Test logs & scratch files
+*.log
+.system_generated/
+
+# Database files & Backups (Preserve locally & persistently, do not expose in Git)
+database.db
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.bak
+backups/
+private_backups/
+voting_data_backup_*.json
+voting_system_export.json
+
+# Environment and secrets
+.env
+.env.*
+.secret_key
+secrets.json
+credentials.json
+*.pem
+*.key
+
+# Local tunnel binaries
+cloudflared.exe
+
+

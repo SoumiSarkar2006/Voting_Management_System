@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Registered Voters - Admin Portal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container d-flex justify-between align-center flex-wrap gap-3">
+        <div>
+            <span class="page-tag"><i class="fa-solid fa-id-card"></i> Voter Roll</span>
+            <h1 class="page-title">Registered Voters Roster</h1>
+            <p class="page-subtitle">Verify registered voter identities, participation history, and status.</p>
+        </div>
+        <span class="badge-count">{{ voters | length }} Registered Citizens</span>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="dashboard-card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Voter ID</th>
+                        <th>Citizen Name</th>
+                        <th>Username</th>
+                        <th>Email Address</th>
+                        <th>Enrolled Date</th>
+                        <th>Ballots Cast</th>
+                        <th>Account Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in voters %}
+                        <tr>
+                            <td><code>{{ v.voter_id }}</code></td>
+                            <td>
+                                <strong>{{ v.full_name }}</strong>
+                            </td>
+                            <td>{{ v.username }}</td>
+                            <td><small>{{ v.email }}</small></td>
+                            <td><small>{{ v.created_at }}</small></td>
+                            <td>
+                                <strong class="badge-count">{{ v.votes_cast }}</strong>
+                            </td>
+                            <td>
+                                {% if v.is_active %}
+                                    <span class="status-badge status-active">
+                                        <i class="fa-solid fa-check"></i> ACTIVE
+                                    </span>
+                                {% else %}
+                                    <span class="status-badge status-closed">
+                                        <i class="fa-solid fa-ban"></i> SUSPENDED
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_voter_toggle', voter_id=v.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    {% if v.is_active %}
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Deactivate Voter Account" onclick="return confirm('Deactivate account for {{ v.username }}?');">
+                                            <i class="fa-solid fa-user-slash"></i> Deactivate
+                                        </button>
+                                    {% else %}
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Activate Voter Account">
+                                            <i class="fa-solid fa-user-check"></i> Activate
+                                        </button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                No voters registered yet.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

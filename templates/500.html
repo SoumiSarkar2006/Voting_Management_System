@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Internal Server Error (500) - Voting Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="empty-state-box my-5">
+        <i class="fa-solid fa-server fa-4x text-danger mb-3"></i>
+        <h1 class="page-title">500 - Internal Server Error</h1>
+        <p class="text-muted max-w-md mx-auto mb-4">
+            An unexpected error occurred while processing your request. The system administrator has been alerted. Your ballots and receipts remain safe and encrypted.
+        </p>
+        <div class="d-flex justify-center gap-3">
+            <a href="{{ url_for('index') }}" class="btn btn-primary">
+                <i class="fa-solid fa-house"></i> Return to Homepage
+            </a>
+            <a href="{{ url_for('results') }}" class="btn btn-outline">
+                <i class="fa-solid fa-chart-pie"></i> View Live Results
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
