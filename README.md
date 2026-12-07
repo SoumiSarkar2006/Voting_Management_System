@@ -93,4 +93,52 @@ Visit:
 ```
 http://127.0.0.1:5000
 ```
+## System Architecture
 
+mermaid
+flowchart TD
+    A["Users<br/>Admin / Voter"]
+
+    B["Frontend Layer<br/>HTML, CSS, JavaScript"]
+
+    C["Backend Layer<br/>Python + Flask<br/>main.py"]
+
+    D["Authentication Module"]
+    E["Candidate Management Module"]
+    F["Voting Module"]
+    G["Vote Counting & Results Module"]
+
+    H[("Database Layer<br/>SQLite")]
+
+    I["Admin Table"]
+    J["Voters Table"]
+    K["Candidates Table"]
+    L["Votes Table"]
+
+    M["Version Control<br/>Git & GitHub"]
+
+    N["Deployment<br/>Render"]
+
+    O["Public Website<br/>Access from Laptop & Mobile"]
+
+    A --> B
+    B <-->|HTTP Request / Response| C
+
+    C --> D
+    C --> E
+    C --> F
+    C --> G
+
+    D --> H
+    E --> H
+    F --> H
+    G --> H
+
+    H --> I
+    H --> J
+    H --> K
+    H --> L
+
+    C --> M
+    M --> N
+    N --> O
